@@ -429,6 +429,7 @@ local searchResults = {}
 local searchPage = 1
 local pickerMode = "all"
 local pickerModeButtons = {}
+local pickerSelectionSuppressed = false
 
 local addonEnv = {}
 setmetatable(addonEnv, {
@@ -1294,9 +1295,11 @@ function LoadSavedMessage(savedIndex)
         selectedAssetIndex = #ImgSenderDB.assets > 0 and 1 or nil
     end
     ImgSenderDB.sizeLocked = false
+    pickerSelectionSuppressed = true
     SaveDraftAsset(ImgSenderDB.assets[selectedAssetIndex] or savedMessage.draft or ImgSenderDB)
     RefreshPreview()
     UpdateAssetButtons()
+    UpdateSearchResults()
     if UpdateSizeLockButton then
         UpdateSizeLockButton()
     end
@@ -2397,6 +2400,7 @@ function SaveIcon(icon)
         return
     end
     PushEditorHistory("Icon")
+    pickerSelectionSuppressed = false
     asset = GetAssetFromBoxes()
     asset.icon = GetCompactTextureValue(icon)
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
@@ -3585,6 +3589,9 @@ function GetPickerEmptyText()
 end
 
 function IsCurrentPickerIcon(path)
+    if pickerSelectionSuppressed then
+        return false
+    end
     currentKey = Normalize(ImgSenderDB.icon)
     if currentKey == "" then
         return false
