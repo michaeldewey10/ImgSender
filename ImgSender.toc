@@ -1,4 +1,4 @@
-## Interface: 120005
+## Interface: 120007
 ## Title: ImgSender
 ## Notes: Compose and send up to three WoW texture images through addon messages.
 ## Author: Codex
