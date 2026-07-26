@@ -1,0 +1,6 @@
+package-as: ImgSender
+enable-nolib-creation: no
+ignore:
+  - ^\.git
+  - ^\.agents
+  - ^\.codex
