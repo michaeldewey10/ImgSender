@@ -971,8 +971,8 @@ function NormalizeAsset(asset)
         red = ClampColor(asset.red or asset.r or asset.iconRed or 255),
         green = ClampColor(asset.green or asset.g or asset.iconGreen or 255),
         blue = ClampColor(asset.blue or asset.b or asset.iconBlue or 255),
-        visible = true,
-        locked = false,
+        visible = asset.visible ~= false,
+        locked = asset.locked == true,
     }
 end
 
@@ -2399,8 +2399,15 @@ function SaveIcon(icon)
     PushEditorHistory("Icon")
     asset = GetAssetFromBoxes()
     asset.icon = GetCompactTextureValue(icon)
-    SaveDraftAsset(asset)
+    if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
+        asset.visible = ImgSenderDB.assets[selectedAssetIndex].visible ~= false
+        asset.locked = ImgSenderDB.assets[selectedAssetIndex].locked == true
+        ImgSenderDB.assets[selectedAssetIndex] = SaveDraftAsset(asset)
+    else
+        SaveDraftAsset(asset)
+    end
     RefreshPreview()
+    UpdateAssetButtons()
     UpdateSearchResults()
 end
 
@@ -2592,9 +2599,13 @@ function UpdateAssetButtons()
             asset = NormalizeAsset(asset)
             ApplyAssetTexture(button.texture, asset)
             button.texture:SetAlpha(asset.visible ~= false and 1 or 0.32)
-            button.label:SetText(asset.locked and ("*" .. index) or index)
+            button.label:SetText(index)
             button.label:SetTextColor(1, 1, 1, 1)
             button.label:Show()
+            if button.labelFrame then
+                button.labelFrame:SetAlpha(1)
+                button.labelFrame:Show()
+            end
             if button.labelBg then
                 button.labelBg:SetColorTexture(0, 0, 0, 0.96)
                 button.labelBg:Show()
@@ -2724,6 +2735,10 @@ function UpdateAssetButtons()
             button.label:SetText(index)
             button.label:SetTextColor(1, 1, 1, 1)
             button.label:Show()
+            if button.labelFrame then
+                button.labelFrame:SetAlpha(1)
+                button.labelFrame:Show()
+            end
             if button.labelBg then
                 button.labelBg:SetColorTexture(0, 0, 0, 0.96)
                 button.labelBg:Show()
@@ -6952,12 +6967,18 @@ function CreateAssetSlots(parent)
         button.labelBorder:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.82)
         button.labelBorder:Hide()
 
-        button.labelBg = button:CreateTexture(nil, "OVERLAY", nil, 6)
-        button.labelBg:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -2, 2)
+        button.labelFrame = CreateFrame("Frame", nil, button)
+        RaiseFrameAboveChrome(button.labelFrame, button, 24)
+        button.labelFrame:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
+        button.labelFrame:SetSize(15, 15)
+        button.labelFrame:EnableMouse(false)
+
+        button.labelBg = button.labelFrame:CreateTexture(nil, "BACKGROUND")
+        button.labelBg:SetPoint("BOTTOMRIGHT", button.labelFrame, "BOTTOMRIGHT", -1, 1)
         button.labelBg:SetSize(13, 13)
         button.labelBg:SetColorTexture(0, 0, 0, 0.96)
 
-        button.label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        button.label = button.labelFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         if button.label.SetDrawLayer then
             button.label:SetDrawLayer("OVERLAY", 7)
         end
