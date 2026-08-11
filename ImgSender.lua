@@ -15,12 +15,12 @@ local VALID_CHANNELS = {
 }
 
 local POC_TYPES = {
-    { key = "mrt", label = "MRT Version", prefix = "EXRTADD", template = "version\t{{image}}", transport = "template" },
-    { key = "rclc", label = "RCLC Trade", prefix = "RCLC", template = "{{image}}", transport = "rclc" },
-    { key = "gargul", label = "Gargul Award", prefix = "GargulComm2", template = "{{image}}", transport = "gargul" },
-    { key = "healbot", label = "HealBot Link", prefix = "HealBot", template = "L:L~{{image}}", transport = "healbot" },
-    { key = "attc", label = "ATT Status", prefix = "ATTC", template = "!\tATTC\t1\t1\t{{image}}\t{{player}}", transport = "template" },
-    { key = "tmw", label = "TMW Version", prefix = "TMWV", template = "M:{{image}}^m:^R:2147483647^", transport = "ace" },
+    { key = "mrt", label = "MRT", prefix = "EXRTADD", template = "version\t{{image}}", transport = "template" },
+    { key = "rclc", label = "RCLootCouncil", prefix = "RCLC", template = "{{image}}", transport = "rclc" },
+    { key = "gargul", label = "Gargul", prefix = "GargulComm2", template = "{{image}}", transport = "gargul" },
+    { key = "healbot", label = "HealBot", prefix = "HealBot", template = "L:L~{{image}}", transport = "healbot" },
+    { key = "attc", label = "AllTheThings", prefix = "ATTC", template = "!\tATTC\t1\t1\t{{image}}\t{{player}}", transport = "template" },
+    { key = "tmw", label = "TellMeWhen", prefix = "TMWV", template = "M:{{image}}^m:^R:2147483647^", transport = "ace" },
 }
 
 local TINT_PRESETS = {
@@ -393,23 +393,30 @@ local DEFAULTS = {
     customSenders = {},
 }
 
+-- Design tokens. One accent carries interaction; everything else is neutral, and
+-- colour is reserved for meaning (ready / warning / blocked).
 local UI = {
     frameWidth = 860,
     frameHeight = 900,
-    panel = { r = 0.004, g = 0.004, b = 0.005, a = 0.99 },
-    panelSoft = { r = 0.014, g = 0.015, b = 0.018, a = 0.96 },
-    panelRaised = { r = 0.026, g = 0.028, b = 0.034, a = 0.98 },
-    panelGlass = { r = 0.012, g = 0.014, b = 0.018, a = 0.94 },
-    border = { r = 0.12, g = 0.13, b = 0.15, a = 0.95 },
-    borderSoft = { r = 0.075, g = 0.082, b = 0.095, a = 0.82 },
-    accent = { r = 0.98, g = 0.18, b = 0.42, a = 1 },
-    accent2 = { r = 0.98, g = 0.63, b = 0.18, a = 1 },
-    accent3 = { r = 0.12, g = 0.74, b = 0.96, a = 1 },
-    success = { r = 0.25, g = 0.95, b = 0.58, a = 1 },
-    danger = { r = 1, g = 0.31, b = 0.36, a = 1 },
-    shadow = { r = 0, g = 0, b = 0, a = 0.34 },
-    text = { r = 0.94, g = 0.95, b = 0.98, a = 1 },
-    muted = { r = 0.62, g = 0.65, b = 0.72, a = 1 },
+    panel = { r = 0.055, g = 0.06, b = 0.072, a = 0.97 },
+    panelSoft = { r = 0.078, g = 0.086, b = 0.102, a = 0.96 },
+    panelRaised = { r = 0.125, g = 0.137, b = 0.163, a = 0.98 },
+    panelGlass = { r = 0.086, g = 0.094, b = 0.112, a = 0.94 },
+    panelDeep = { r = 0.043, g = 0.047, b = 0.057, a = 0.98 },
+    field = { r = 0.043, g = 0.047, b = 0.057, a = 0.98 },
+    border = { r = 0.216, g = 0.239, b = 0.286, a = 0.95 },
+    borderSoft = { r = 0.157, g = 0.173, b = 0.208, a = 0.9 },
+    divider = { r = 1, g = 1, b = 1, a = 0.055 },
+    -- accent2 / accent3 are kept as named roles rather than extra brand colours:
+    -- accent2 means "needs attention", accent3 means "secondary, informational".
+    accent = { r = 0.353, g = 0.588, b = 1, a = 1 },
+    accent2 = { r = 0.945, g = 0.714, b = 0.31, a = 1 },
+    accent3 = { r = 0.494, g = 0.545, b = 0.647, a = 1 },
+    success = { r = 0.286, g = 0.788, b = 0.494, a = 1 },
+    danger = { r = 0.937, g = 0.384, b = 0.404, a = 1 },
+    shadow = { r = 0, g = 0, b = 0, a = 0.3 },
+    text = { r = 0.914, g = 0.925, b = 0.949, a = 1 },
+    muted = { r = 0.565, g = 0.6, b = 0.667, a = 1 },
 }
 
 local R = {}
@@ -1496,7 +1503,7 @@ function RejectPendingLayerSwitch(nextIndex)
     end
 
     PulseAssetSlot(selectedAssetIndex, UI.accent2)
-    SetStatus("Apply pending edits before switching.", 1, 0.75, 0.2)
+    SetStatus("Apply or discard your changes before switching images.", 1, 0.75, 0.2)
     return true
 end
 
@@ -1599,33 +1606,35 @@ function GetDeliverySummaryText()
     visibleCount = GetVisibleMessageAssetCount()
     channel = ImgSenderDB.channel or DEFAULTS.channel
     pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
-    pocType = string.upper(pocTypeKey)
-    if string.sub(pocTypeKey, 1, 7) == "custom_" then
-        pocType = GetPocTypeLabel(pocTypeKey)
-    end
+    pocType = GetPocTypeLabel(pocTypeKey)
     target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
 
-    route = channel
-    if pocTypeKey ~= "mrt" then
-        route = target ~= "" and ("to " .. target) or "target needed"
-    elseif channel == "WHISPER" then
-        route = target ~= "" and ("to " .. target) or "target needed"
+    route = "to " .. (CHAT_PREVIEW_LABELS[channel] or channel)
+    if pocTypeKey ~= "mrt" or channel == "WHISPER" then
+        route = target ~= "" and ("to " .. target) or nil
     elseif channel == "CHANNEL" then
-        route = target ~= "" and ("ch " .. target) or "channel needed"
+        route = target ~= "" and ("to channel " .. target) or nil
     end
 
-    return visibleCount .. " img | " .. pocType .. " | " .. route
+    imageWord = visibleCount == 1 and "image" or "images"
+    prefix = "Sending " .. visibleCount .. " " .. imageWord .. " via " .. pocType
+    if not route then
+        return prefix .. " - set a target first."
+    end
+    return prefix .. " " .. route .. "."
 end
 
+-- Single source of truth for whether Send can fire, and what to say if it cannot.
+-- Returns: short label, accent colour, background colour, can-send, guidance text.
 function GetSendReadiness()
     fieldsValid, fieldGuidance = IsImageFieldStateValid()
     if not fieldsValid then
-        return "Fix img", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, fieldGuidance
+        return "Check image settings", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, fieldGuidance
     end
 
     visibleCount = GetVisibleMessageAssetCount()
     if visibleCount == 0 then
-        return "No img", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Add or show at least one image before sending."
+        return "Add an image", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Add or unhide at least one image before sending."
     end
 
     channel = ImgSenderDB.channel or DEFAULTS.channel
@@ -1635,12 +1644,12 @@ function GetSendReadiness()
 
     if needsTarget and target == "" then
         if channel == "CHANNEL" then
-            return "Channel", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a custom channel number before sending."
+            return "Channel needed", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a channel number in the Target box before sending."
         end
-        return "Target", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a target player or use the current target button before sending."
+        return "Target needed", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a player name, or click Use Target with someone targeted."
     end
 
-    return "Ready", UI.success, { r = 0.045, g = 0.13, b = 0.085, a = 0.9 }, true, "Ready to send the current image message."
+    return "Ready to send", UI.success, { r = 0.045, g = 0.13, b = 0.085, a = 0.9 }, true, "Send the message to " .. (CHAT_PREVIEW_LABELS[channel] or channel) .. "."
 end
 
 function UpdateDeliverySummary()
@@ -1657,8 +1666,7 @@ function UpdateDeliverySummary()
     end
 
     if R.sendButton then
-        R.sendButton:SetText(canSend and "Send" or label)
-        R.sendButton.tooltipTitle = canSend and "Send" or "Send blocked"
+        R.sendButton.tooltipTitle = canSend and "Send" or ("Cannot send yet: " .. label)
         R.sendButton.tooltipBody = guidance
         SetButtonEnabledState(R.sendButton, canSend)
     end
@@ -1870,7 +1878,7 @@ function SelectPayloadText()
         R.payloadPanelTextBox:SetFocus()
         R.payloadPanelTextBox:HighlightText()
     end
-    SetStatus("Payload selected.", 0.35, 1, 0.35)
+    SetStatus("Message text selected - press Ctrl-C to copy.", 0.35, 1, 0.35)
 end
 
 function ClampColorUnit(value)
@@ -1942,24 +1950,16 @@ function UpdateChatPreviewChrome()
         return
     end
 
-    if R.previewFrame.leftRail then
-        R.previewFrame.leftRail:Hide()
-    end
+    -- Name the destination above the preview so it is obvious where this goes.
+    route, routeColor = GetChatPreviewRoute()
+    routeColor = routeColor or UI.muted
     if R.previewRouteText then
-        R.previewRouteText:SetText("")
-        R.previewRouteText:Hide()
+        R.previewRouteText:SetText(route or "")
+        R.previewRouteText:SetTextColor(routeColor.r, routeColor.g, routeColor.b, 0.95)
+        R.previewRouteText:Show()
     end
     if R.previewRule then
-        R.previewRule:Hide()
-    end
-    if R.previewBubbleBg then
-        R.previewBubbleBg:SetColorTexture(0, 0, 0, 0)
-    end
-    if R.previewBubbleTail then
-        R.previewBubbleTail:Hide()
-    end
-    if R.previewBottomGlow then
-        R.previewBottomGlow:Hide()
+        R.previewRule:Show()
     end
     if R.previewRawText then
         R.previewRawText:SetText("")
@@ -2160,14 +2160,8 @@ function UpdateTintWell()
 
     if R.tintSwatchFrame then
         R.tintSwatchFrame.tintTitle = "Tint: " .. GetTintPresetLabel(red, green, blue)
-        R.tintSwatchFrame.tintBody = "RGB " .. red .. ", " .. green .. ", " .. blue .. ". Click to open the game color picker."
+        R.tintSwatchFrame.tintBody = "RGB " .. red .. ", " .. green .. ", " .. blue .. ". Click to pick any colour."
         R.tintSwatchFrame:SetBackdropBorderColor(red / 255, green / 255, blue / 255, 0.92)
-    end
-    if R.tintSwatchGlow then
-        R.tintSwatchGlow:SetColorTexture(red / 255, green / 255, blue / 255, 0.18)
-    end
-    if R.tintSwatchMeter then
-        R.tintSwatchMeter:SetColorTexture(red / 255, green / 255, blue / 255, 0.9)
     end
 end
 
@@ -2349,50 +2343,16 @@ function GetStatusStyle(red, green, blue)
     return UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.94 }, "WARN", "Notice"
 end
 
+-- The footer line that tells the player what just happened. Errors read red,
+-- warnings amber, and everything else stays quiet.
 function SetStatus(message, red, green, blue)
-    if R.statusPill then
-        accent, bg, shortLabel, title = GetStatusStyle(red, green, blue)
-        R.statusPill.statusMessage = message or ""
-        R.statusPill.statusTitle = title
-        R.statusPill:SetBackdropColor(bg.r, bg.g, bg.b, bg.a)
-        R.statusPill:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.82)
-        R.statusPill:SetAlpha(message and message ~= "" and 1 or 0.42)
-        if R.statusPillAccent then
-            R.statusPillAccent:SetColorTexture(accent.r, accent.g, accent.b, 0.95)
-        end
-        if R.statusPillGlow then
-            R.statusPillGlow:SetColorTexture(accent.r, accent.g, accent.b, shortLabel == "OK" and 0.1 or 0.16)
-        end
-        if R.statusPillBottomShade then
-            R.statusPillBottomShade:SetColorTexture(
-                math.min(0.2, accent.r * 0.035),
-                math.min(0.2, accent.g * 0.035),
-                math.min(0.2, accent.b * 0.035),
-                shortLabel == "ERR" and 0.2 or 0.14
-            )
-        end
-        if R.statusPillTopLine then
-            R.statusPillTopLine:SetColorTexture(accent.r, accent.g, accent.b, 0.36)
-        end
-        if R.statusPillActivity then
-            activityWidth = shortLabel == "ERR" and 42 or (shortLabel == "WARN" and 30 or 18)
-            R.statusPillActivity:SetWidth(activityWidth)
-            R.statusPillActivity:SetColorTexture(accent.r, accent.g, accent.b, 0.58)
-        end
-        if R.statusKindText then
-            R.statusKindText:SetText("")
-            R.statusKindText:SetTextColor(accent.r, accent.g, accent.b, 1)
-        end
+    if not R.statusText then
+        return
     end
-    if R.statusText then
-        R.statusText:SetText(ClipChipText(message or "", 30))
-        R.statusText:SetTextColor(
-            math.min(1, accent.r * 0.28 + UI.text.r * 0.72),
-            math.min(1, accent.g * 0.28 + UI.text.g * 0.72),
-            math.min(1, accent.b * 0.28 + UI.text.b * 0.72),
-            message and message ~= "" and 0.96 or 0.48
-        )
-    end
+
+    statusAccent = GetStatusStyle(red, green, blue)
+    R.statusText:SetText(ClipChipText(message or "", 90))
+    R.statusText:SetTextColor(statusAccent.r, statusAccent.g, statusAccent.b, message and message ~= "" and 0.95 or 0.5)
 end
 
 function SaveIcon(icon)
@@ -2435,7 +2395,7 @@ function AddCustomIcon()
 
     searchPage = 1
     UpdateSearchResults()
-    SetStatus("Pinned icon.", 0.35, 1, 0.35)
+    SetStatus("Icon saved to the front of the grid.", 0.35, 1, 0.35)
 end
 
 function RemoveCustomIcon()
@@ -2448,12 +2408,12 @@ function RemoveCustomIcon()
             table.remove(ImgSenderDB.icons, index)
             searchPage = 1
             UpdateSearchResults()
-            SetStatus("Unpinned icon.", 0.35, 1, 0.35)
+            SetStatus("Icon removed from your saved icons.", 0.35, 1, 0.35)
             return
         end
     end
 
-    SetStatus("Current icon is not saved.", 1, 0.75, 0.2)
+    SetStatus("That icon is not in your saved icons.", 1, 0.75, 0.2)
 end
 
 function GetLayerSummaryText(asset, index)
@@ -2817,27 +2777,27 @@ function UpdateAssetButtons()
     if R.applyAssetButton then
         R.applyAssetButton:SetText(pendingLayerEdits and "Apply*" or "Apply")
         if not fieldsValid then
-            R.applyAssetButton.tooltipTitle = "Fix image"
+            R.applyAssetButton.tooltipTitle = "Check image settings"
             R.applyAssetButton.tooltipBody = fieldGuidance
         elseif pendingLayerEdits then
             R.applyAssetButton.tooltipTitle = "Apply pending edits"
-            R.applyAssetButton.tooltipBody = "Update the selected image with the current draft settings."
+            R.applyAssetButton.tooltipBody = "Save your unsaved changes to the selected image."
         else
             R.applyAssetButton.tooltipTitle = "Apply"
-            R.applyAssetButton.tooltipBody = selectedAsset and "Selected image already matches the draft." or "Save the current draft settings."
+            R.applyAssetButton.tooltipBody = selectedAsset and "Nothing to apply - the selected image is up to date." or "Save the current settings."
         end
     end
     SetButtonEnabledState(R.addAssetButton, assetCount < MAX_MESSAGE_IMAGES and fieldsValid)
     if R.addAssetButton then
         if not fieldsValid then
-            R.addAssetButton.tooltipTitle = "Fix image"
+            R.addAssetButton.tooltipTitle = "Check image settings"
             R.addAssetButton.tooltipBody = fieldGuidance
         elseif assetCount < MAX_MESSAGE_IMAGES then
             R.addAssetButton.tooltipTitle = "Add image"
-            R.addAssetButton.tooltipBody = "Append the current configured image to the message."
+            R.addAssetButton.tooltipBody = "Add the image you have set up to the message."
         else
-            R.addAssetButton.tooltipTitle = "Message full"
-            R.addAssetButton.tooltipBody = "Messages are limited to " .. MAX_MESSAGE_IMAGES .. " images."
+            R.addAssetButton.tooltipTitle = "Message is full"
+            R.addAssetButton.tooltipBody = "A message can hold at most " .. MAX_MESSAGE_IMAGES .. " images. Remove one to add another."
         end
     end
     if UpdateTransformButtons then
@@ -2848,7 +2808,7 @@ function UpdateAssetButtons()
     SetButtonEnabledState(R.resetAssetButton, editEnabled)
     SetButtonEnabledState(R.clearButton, assetCount > 0)
     if R.clearButton then
-        R.clearButton.tooltipTitle = assetCount > 0 and "Clear message" or "Clear unavailable"
+        R.clearButton.tooltipTitle = assetCount > 0 and "Clear message" or "Nothing to clear"
         R.clearButton.tooltipBody = assetCount > 0 and "Remove all images from the current message." or "Add an image before clearing the message."
     end
     SetEditBoxEnabledState(R.iconBox, editEnabled)
@@ -2961,7 +2921,7 @@ function ApplyMessageAsset()
     end
 
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] and not HasPendingLayerEdits() then
-        SetStatus("No pending edits.", 1, 0.75, 0.2)
+        SetStatus("Nothing to apply - no changes were made.", 1, 0.75, 0.2)
         UpdateAssetButtons()
         return false
     end
@@ -3192,7 +3152,7 @@ function ToggleSelectedAssetSolo()
     end
 
     if #ImgSenderDB.assets <= 1 then
-        SetStatus("Add another image to use solo.", 1, 0.75, 0.2)
+        SetStatus("Add a second image before showing one on its own.", 1, 0.75, 0.2)
         return
     end
 
@@ -3234,7 +3194,7 @@ function ToggleAssetSlotSolo(index)
         return
     end
     if #ImgSenderDB.assets <= 1 then
-        SetStatus("Add another image to use solo.", 1, 0.75, 0.2)
+        SetStatus("Add a second image before showing one on its own.", 1, 0.75, 0.2)
         return
     end
 
@@ -3535,34 +3495,25 @@ function UpdatePickerModeButtons()
         active = pickerMode == mode
         button.isActive = active
         if active then
-            button.normalBg = { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 0.28 }
+            button.normalBg = {
+                r = math.min(1, UI.accent.r * 0.3 + UI.panelRaised.r),
+                g = math.min(1, UI.accent.g * 0.3 + UI.panelRaised.g),
+                b = math.min(1, UI.accent.b * 0.3 + UI.panelRaised.b),
+                a = 0.96,
+            }
             button.normalBorder = UI.accent
-            button.hoverBorder = UI.accent2
+            button.hoverBorder = UI.accent
             button:SetBackdropColor(button.normalBg.r, button.normalBg.g, button.normalBg.b, button.normalBg.a)
             button:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
-            if button.modeLine then
-                button.modeLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.96)
-                button.modeLine:Show()
-            end
-            if button.modeGlow then
-                button.modeGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.12)
-                button.modeGlow:Show()
-            end
             if button.label then
                 button.label:SetTextColor(UI.text.r, UI.text.g, UI.text.b, UI.text.a)
             end
         else
-            button.normalBg = { r = 0.039, g = 0.043, b = 0.057, a = 0.9 }
+            button.normalBg = { r = UI.panelRaised.r, g = UI.panelRaised.g, b = UI.panelRaised.b, a = 0.85 }
             button.normalBorder = UI.borderSoft
             button.hoverBorder = UI.accent
             button:SetBackdropColor(button.normalBg.r, button.normalBg.g, button.normalBg.b, button.normalBg.a)
             button:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-            if button.modeLine then
-                button.modeLine:Hide()
-            end
-            if button.modeGlow then
-                button.modeGlow:Hide()
-            end
             if button.label then
                 button.label:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
             end
@@ -3628,34 +3579,16 @@ function UpdateSearchResults()
             button.texture:SetTexture(nil)
             button.texture:SetTexture(GetTextureValue(result.path))
             button.texture:SetAlpha(1)
-            if button.mediaGlow then
-                button.mediaGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0)
-            end
-            if button.mediaCorner then
-                button.mediaCorner:Hide()
-            end
-            if button.innerFrame then
-                button.innerFrame:SetColorTexture(1, 1, 1, 0)
-            end
             if isSelected then
-                SetTileRestState(button, { r = 0.034, g = 0.037, b = 0.05, a = 0.96 }, { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 1 })
+                SetTileRestState(button, UI.panelRaised, { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 1 })
             else
-                SetTileRestState(button, { r = 0.025, g = 0.027, b = 0.035, a = 0.88 }, UI.borderSoft)
+                SetTileRestState(button, { r = UI.field.r, g = UI.field.g, b = UI.field.b, a = 0.9 }, UI.borderSoft)
             end
             button:Show()
         else
             button.icon = nil
             button.resultIndex = nil
             button.texture:SetTexture(nil)
-            if button.mediaGlow then
-                button.mediaGlow:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0)
-            end
-            if button.mediaCorner then
-                button.mediaCorner:Hide()
-            end
-            if button.innerFrame then
-                button.innerFrame:SetColorTexture(1, 1, 1, 0)
-            end
             button:Hide()
         end
     end
@@ -4530,12 +4463,11 @@ function HideAssetSlotSelection(button)
     end
 end
 
-function MakeSection(parent, name, x, y, width, height, glyph)
+function MakeSection(parent, name, x, y, width, height)
     section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(section, parent, 1)
     section:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     section:SetSize(width, height)
-    AddSoftShadow(section, 4, 0.22)
     section:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -4544,18 +4476,6 @@ function MakeSection(parent, name, x, y, width, height, glyph)
     })
     section:SetBackdropColor(UI.panelGlass.r, UI.panelGlass.g, UI.panelGlass.b, UI.panelGlass.a)
     section:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-
-    section.topSheen = section:CreateTexture(nil, "BORDER")
-    section.topSheen:SetPoint("TOPLEFT", section, "TOPLEFT", 6, -6)
-    section.topSheen:SetPoint("TOPRIGHT", section, "TOPRIGHT", -6, -6)
-    section.topSheen:SetHeight(math.max(24, math.floor(height * 0.28)))
-    section.topSheen:SetColorTexture(1, 1, 1, 0.026)
-
-    section.innerShade = section:CreateTexture(nil, "BORDER")
-    section.innerShade:SetPoint("BOTTOMLEFT", section, "BOTTOMLEFT", 6, 6)
-    section.innerShade:SetPoint("BOTTOMRIGHT", section, "BOTTOMRIGHT", -6, 6)
-    section.innerShade:SetHeight(math.max(18, math.floor(height * 0.22)))
-    section.innerShade:SetColorTexture(0, 0, 0, 0.11)
 
     section.tooltipTitle = name or ""
     section.tooltipBody = ""
@@ -4575,57 +4495,23 @@ function MakeSection(parent, name, x, y, width, height, glyph)
     end)
 
     if name and name ~= "" then
-        section.rail = section:CreateTexture(nil, "ARTWORK")
-        section.rail:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.78)
-        section.rail:SetPoint("TOPLEFT", section, "TOPLEFT", 4, -9)
-        section.rail:SetSize(3, 18)
-
-        section.glyphBg = section:CreateTexture(nil, "ARTWORK")
-        section.glyphBg:SetPoint("TOPLEFT", section, "TOPLEFT", 13, -8)
-        section.glyphBg:SetSize(18, 18)
-        section.glyphBg:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.22)
-
-        section.glyph = section:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        section.glyph:SetPoint("CENTER", section.glyphBg, "CENTER", 0, 0)
-        section.glyph:SetText(glyph or "#")
-        section.glyph:SetTextColor(1, 1, 1, 0.92)
-
         section.title = section:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-        section.title:SetPoint("LEFT", section.glyphBg, "RIGHT", 8, 0)
+        section.title:SetPoint("TOPLEFT", section, "TOPLEFT", 16, -11)
         section.title:SetText(string.upper(name))
         section.title:SetTextColor(UI.text.r, UI.text.g, UI.text.b, UI.text.a)
 
-        section.glint = section:CreateTexture(nil, "ARTWORK")
-        section.glint:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.16)
-        section.glint:SetPoint("TOPLEFT", section, "TOPLEFT", 14, -30)
-        section.glint:SetSize(width - 28, 1)
-
-        section.activeWash = section:CreateTexture(nil, "BACKGROUND")
-        section.activeWash:SetPoint("TOPLEFT", section, "TOPLEFT", 5, -5)
-        section.activeWash:SetPoint("BOTTOMRIGHT", section, "BOTTOMRIGHT", -5, 5)
-        section.activeWash:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.035)
-
-        section.edgeGlow = section:CreateTexture(nil, "BORDER")
-        section.edgeGlow:SetPoint("TOPLEFT", section, "TOPLEFT", 7, -7)
-        section.edgeGlow:SetPoint("TOPRIGHT", section, "TOPRIGHT", -7, -7)
-        section.edgeGlow:SetHeight(1)
-        section.edgeGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.2)
-
-        section.cornerMark = section:CreateTexture(nil, "ARTWORK")
-        section.cornerMark:SetPoint("TOPRIGHT", section, "TOPRIGHT", -9, -8)
-        section.cornerMark:SetSize(20, 1)
-        section.cornerMark:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.22)
-
-        section.statusDot = section:CreateTexture(nil, "ARTWORK")
-        section.statusDot:SetPoint("TOPRIGHT", section, "TOPRIGHT", -14, -12)
-        section.statusDot:SetSize(6, 6)
-        section.statusDot:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.72)
-
         section.badge = section:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-        section.badge:SetPoint("RIGHT", section.statusDot, "LEFT", -6, 0)
-        section.badge:SetWidth(116)
+        section.badge:SetPoint("TOPRIGHT", section, "TOPRIGHT", -16, -11)
+        section.badge:SetWidth(220)
         section.badge:SetJustifyH("RIGHT")
         section.badge:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
+
+        -- A single hairline separates the section header from its controls.
+        section.headerRule = section:CreateTexture(nil, "ARTWORK")
+        section.headerRule:SetPoint("TOPLEFT", section, "TOPLEFT", 16, -29)
+        section.headerRule:SetPoint("TOPRIGHT", section, "TOPRIGHT", -16, -29)
+        section.headerRule:SetHeight(1)
+        section.headerRule:SetColorTexture(UI.divider.r, UI.divider.g, UI.divider.b, UI.divider.a)
     end
 
     return section
@@ -4646,49 +4532,8 @@ function MakeEditBox(parent, width, height, placeholder)
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    editBox:SetBackdropColor(0.025, 0.027, 0.035, 0.95)
+    editBox:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, UI.field.a)
     editBox:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-
-    editBox.sheen = editBox:CreateTexture(nil, "BORDER")
-    editBox.sheen:SetPoint("TOPLEFT", editBox, "TOPLEFT", 4, -3)
-    editBox.sheen:SetPoint("TOPRIGHT", editBox, "TOPRIGHT", -4, -3)
-    editBox.sheen:SetHeight(math.max(4, math.floor(height / 3)))
-    editBox.sheen:SetColorTexture(1, 1, 1, 0.035)
-
-    editBox.fieldShade = editBox:CreateTexture(nil, "BORDER")
-    editBox.fieldShade:SetPoint("BOTTOMLEFT", editBox, "BOTTOMLEFT", 5, 4)
-    editBox.fieldShade:SetPoint("BOTTOMRIGHT", editBox, "BOTTOMRIGHT", -5, 4)
-    editBox.fieldShade:SetHeight(math.max(7, math.floor(height / 3)))
-    editBox.fieldShade:SetColorTexture(0, 0, 0, 0.12)
-
-    editBox.fieldGlow = editBox:CreateTexture(nil, "BORDER")
-    editBox.fieldGlow:SetPoint("TOPLEFT", editBox, "TOPLEFT", 5, -4)
-    editBox.fieldGlow:SetPoint("BOTTOMRIGHT", editBox, "BOTTOMRIGHT", -5, 4)
-    editBox.fieldGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.04)
-
-    editBox.topLine = editBox:CreateTexture(nil, "ARTWORK")
-    editBox.topLine:SetPoint("TOPLEFT", editBox, "TOPLEFT", 8, -4)
-    editBox.topLine:SetPoint("TOPRIGHT", editBox, "TOPRIGHT", -8, -4)
-    editBox.topLine:SetHeight(1)
-    editBox.topLine:SetColorTexture(1, 1, 1, 0.06)
-
-    editBox.focusLine = editBox:CreateTexture(nil, "BORDER")
-    editBox.focusLine:SetPoint("BOTTOMLEFT", editBox, "BOTTOMLEFT", 6, 4)
-    editBox.focusLine:SetPoint("BOTTOMRIGHT", editBox, "BOTTOMRIGHT", -6, 4)
-    editBox.focusLine:SetHeight(2)
-    editBox.focusLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.92)
-    editBox.focusLine:Hide()
-
-    editBox.fieldRail = editBox:CreateTexture(nil, "ARTWORK")
-    editBox.fieldRail:SetPoint("LEFT", editBox, "LEFT", 5, 0)
-    editBox.fieldRail:SetSize(2, math.max(10, height - 10))
-    editBox.fieldRail:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.26)
-
-    editBox.disabledWash = editBox:CreateTexture(nil, "BORDER")
-    editBox.disabledWash:SetPoint("TOPLEFT", editBox, "TOPLEFT", 4, -4)
-    editBox.disabledWash:SetPoint("BOTTOMRIGHT", editBox, "BOTTOMRIGHT", -4, 4)
-    editBox.disabledWash:SetColorTexture(0, 0, 0, 0.28)
-    editBox.disabledWash:Hide()
 
     if placeholder and placeholder ~= "" then
         editBox.placeholder = editBox:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -4752,92 +4597,17 @@ function ApplyEditBoxVisualState(editBox, state)
     end
 
     if state == "invalid" then
-        editBox:SetBackdropColor(0.13, 0.035, 0.045, 0.96)
-        editBox:SetBackdropBorderColor(UI.danger.r, UI.danger.g, UI.danger.b, 0.96)
-        if editBox.focusLine then
-            editBox.focusLine:SetColorTexture(UI.danger.r, UI.danger.g, UI.danger.b, 0.96)
-            editBox.focusLine:Show()
-        end
-        if editBox.fieldRail then
-            editBox.fieldRail:SetColorTexture(UI.danger.r, UI.danger.g, UI.danger.b, 0.82)
-        end
-        if editBox.fieldGlow then
-            editBox.fieldGlow:SetColorTexture(UI.danger.r, UI.danger.g, UI.danger.b, 0.14)
-        end
-        if editBox.fieldShade then
-            editBox.fieldShade:SetColorTexture(0, 0, 0, 0.18)
-        end
-        if editBox.topLine then
-            editBox.topLine:SetColorTexture(UI.danger.r, UI.danger.g, UI.danger.b, 0.22)
-        end
-        if editBox.disabledWash then
-            editBox.disabledWash:Hide()
-        end
+        editBox:SetBackdropColor(0.145, 0.078, 0.086, 0.98)
+        editBox:SetBackdropBorderColor(UI.danger.r, UI.danger.g, UI.danger.b, 0.9)
     elseif state == "focus" then
         editBox:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.98)
         editBox:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 0.95)
-        if editBox.focusLine then
-            editBox.focusLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.92)
-            editBox.focusLine:Show()
-        end
-        if editBox.fieldRail then
-            editBox.fieldRail:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.74)
-        end
-        if editBox.fieldGlow then
-            editBox.fieldGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.12)
-        end
-        if editBox.fieldShade then
-            editBox.fieldShade:SetColorTexture(0, 0, 0, 0.08)
-        end
-        if editBox.topLine then
-            editBox.topLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.26)
-        end
-        if editBox.disabledWash then
-            editBox.disabledWash:Hide()
-        end
     elseif state == "disabled" then
-        editBox:SetBackdropColor(0.018, 0.019, 0.025, 0.82)
-        editBox:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.36)
-        if editBox.focusLine then
-            editBox.focusLine:Hide()
-        end
-        if editBox.fieldRail then
-            editBox.fieldRail:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.16)
-        end
-        if editBox.fieldGlow then
-            editBox.fieldGlow:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.025)
-        end
-        if editBox.fieldShade then
-            editBox.fieldShade:SetColorTexture(0, 0, 0, 0.2)
-        end
-        if editBox.topLine then
-            editBox.topLine:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.08)
-        end
-        if editBox.disabledWash then
-            editBox.disabledWash:Show()
-        end
+        editBox:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, 0.6)
+        editBox:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.4)
     else
-        editBox:SetBackdropColor(0.025, 0.027, 0.035, 0.95)
+        editBox:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, UI.field.a)
         editBox:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-        if editBox.focusLine then
-            editBox.focusLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.92)
-            editBox.focusLine:Hide()
-        end
-        if editBox.fieldRail then
-            editBox.fieldRail:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.26)
-        end
-        if editBox.fieldGlow then
-            editBox.fieldGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.04)
-        end
-        if editBox.fieldShade then
-            editBox.fieldShade:SetColorTexture(0, 0, 0, 0.12)
-        end
-        if editBox.topLine then
-            editBox.topLine:SetColorTexture(1, 1, 1, 0.06)
-        end
-        if editBox.disabledWash then
-            editBox.disabledWash:Hide()
-        end
     end
 end
 
@@ -4853,33 +4623,10 @@ function MakeButton(parent, text, width, height)
     })
     button.normalBg = UI.panelRaised
     button.normalBorder = UI.border
-    button.hoverBg = { r = 0.14, g = 0.105, b = 0.135, a = 0.98 }
+    button.hoverBg = { r = 0.176, g = 0.196, b = 0.235, a = 0.98 }
     button.hoverBorder = UI.accent
     button:SetBackdropColor(button.normalBg.r, button.normalBg.g, button.normalBg.b, button.normalBg.a)
     button:SetBackdropBorderColor(button.normalBorder.r, button.normalBorder.g, button.normalBorder.b, button.normalBorder.a)
-
-    button.sheen = button:CreateTexture(nil, "BORDER")
-    button.sheen:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
-    button.sheen:SetPoint("RIGHT", button, "RIGHT", -3, 0)
-    button.sheen:SetHeight(math.max(6, math.floor(height / 2)))
-    button.sheen:SetColorTexture(1, 1, 1, 0.035)
-
-    button.stateGlow = button:CreateTexture(nil, "BORDER")
-    button.stateGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-    button.stateGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-    button.stateGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.045)
-
-    button.disabledWash = button:CreateTexture(nil, "ARTWORK")
-    button.disabledWash:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -4)
-    button.disabledWash:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 4)
-    button.disabledWash:SetColorTexture(0, 0, 0, 0.34)
-    button.disabledWash:Hide()
-
-    button.pressLine = button:CreateTexture(nil, "ARTWORK")
-    button.pressLine:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 8, 4)
-    button.pressLine:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -8, 4)
-    button.pressLine:SetHeight(1)
-    button.pressLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.28)
 
     button.label = button:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     button.label:SetPoint("CENTER")
@@ -4922,13 +4669,7 @@ function LayoutButtonLabel(button, pressed)
     end
 
     button.label:ClearAllPoints()
-    if button.glyphBadge then
-        button.label:SetPoint("LEFT", button.glyphBadge, "RIGHT", pressed and 4 or 3, pressed and -1 or 0)
-        button.label:SetPoint("RIGHT", button, "RIGHT", pressed and -4 or -5, pressed and -1 or 0)
-        button.label:SetJustifyH("CENTER")
-    else
-        button.label:SetPoint("CENTER", pressed and 1 or 0, pressed and -1 or 0)
-    end
+    button.label:SetPoint("CENTER", 0, pressed and -1 or 0)
 end
 
 function ApplyButtonVisualState(button, state)
@@ -4936,10 +4677,10 @@ function ApplyButtonVisualState(button, state)
         return
     end
 
-    button.normalBg = button.normalBg or { r = 0.025, g = 0.027, b = 0.035, a = 0.95 }
+    button.normalBg = button.normalBg or UI.panelRaised
     button.normalBorder = button.normalBorder or UI.borderSoft
-    button.hoverBg = button.hoverBg or { r = 0.055, g = 0.058, b = 0.075, a = 0.98 }
-    button.hoverBorder = button.hoverBorder or UI.accent3
+    button.hoverBg = button.hoverBg or { r = 0.176, g = 0.196, b = 0.235, a = 0.98 }
+    button.hoverBorder = button.hoverBorder or UI.accent
 
     if button.enabledState == false then
         state = "disabled"
@@ -4948,106 +4689,62 @@ function ApplyButtonVisualState(button, state)
     if state == "hover" then
         button:SetBackdropColor(button.hoverBg.r, button.hoverBg.g, button.hoverBg.b, button.hoverBg.a)
         button:SetBackdropBorderColor(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, button.hoverBorder.a)
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, 0.07)
-        end
-        if button.pressLine then
-            button.pressLine:SetColorTexture(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, 0.62)
-        end
-        if button.stateGlow then
-            button.stateGlow:SetColorTexture(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, 0.1)
-        end
-        if button.disabledWash then
-            button.disabledWash:Hide()
-        end
     elseif state == "pressed" then
         button:SetBackdropColor(
-            math.max(0, button.hoverBg.r * 0.76),
-            math.max(0, button.hoverBg.g * 0.76),
-            math.max(0, button.hoverBg.b * 0.76),
+            math.max(0, button.hoverBg.r * 0.82),
+            math.max(0, button.hoverBg.g * 0.82),
+            math.max(0, button.hoverBg.b * 0.82),
             button.hoverBg.a
         )
         button:SetBackdropBorderColor(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, 1)
-        if button.pressLine then
-            button.pressLine:SetColorTexture(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, 0.92)
-        end
-        if button.stateGlow then
-            button.stateGlow:SetColorTexture(button.hoverBorder.r, button.hoverBorder.g, button.hoverBorder.b, 0.14)
-        end
-        if button.disabledWash then
-            button.disabledWash:Hide()
-        end
     elseif state == "disabled" then
-        button:SetBackdropColor(0.025, 0.027, 0.035, 0.58)
-        button:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.28)
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, 0.012)
-        end
-        if button.pressLine then
-            button.pressLine:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.16)
-        end
-        if button.stateGlow then
-            button.stateGlow:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.018)
-        end
-        if button.disabledWash then
-            button.disabledWash:Show()
-        end
+        button:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.5)
+        button:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.35)
     else
         button:SetBackdropColor(button.normalBg.r, button.normalBg.g, button.normalBg.b, button.normalBg.a)
         button:SetBackdropBorderColor(button.normalBorder.r, button.normalBorder.g, button.normalBorder.b, button.normalBorder.a)
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, button.restSheen or 0.035)
-        end
-        if button.pressLine then
-            button.pressLine:SetColorTexture(button.normalBorder.r, button.normalBorder.g, button.normalBorder.b, 0.28)
-        end
-        if button.stateGlow then
-            button.stateGlow:SetColorTexture(button.normalBorder.r, button.normalBorder.g, button.normalBorder.b, 0.045)
-        end
-        if button.disabledWash then
-            button.disabledWash:Hide()
-        end
     end
 end
 
+-- Three button weights: "primary" for the one action a screen is about,
+-- "quiet" for everything else, and the default for neutral controls.
 function StyleButton(button, variant)
     if not button then
         return
     end
 
     if variant == "primary" then
-        button.normalBg = { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 0.92 }
-        button.normalBorder = { r = UI.accent2.r, g = UI.accent2.g, b = UI.accent2.b, a = 0.95 }
-        button.hoverBg = { r = UI.accent2.r, g = UI.accent2.g, b = UI.accent2.b, a = 0.98 }
-        button.hoverBorder = { r = 1, g = 0.86, b = 0.45, a = 1 }
-        button.restSheen = 0.12
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, button.restSheen)
-        end
+        button.normalBg = { r = UI.accent.r * 0.82, g = UI.accent.g * 0.82, b = UI.accent.b * 0.82, a = 1 }
+        button.normalBorder = { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 1 }
+        button.hoverBg = { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 1 }
+        button.hoverBorder = { r = 0.62, g = 0.76, b = 1, a = 1 }
+    elseif variant == "danger" then
+        button.normalBg = { r = UI.panelRaised.r, g = UI.panelRaised.g, b = UI.panelRaised.b, a = 0.9 }
+        button.normalBorder = { r = UI.danger.r, g = UI.danger.g, b = UI.danger.b, a = 0.75 }
+        button.hoverBg = { r = UI.danger.r * 0.4, g = UI.danger.g * 0.25, b = UI.danger.b * 0.25, a = 1 }
+        button.hoverBorder = UI.danger
+    elseif variant == "success" then
+        button.normalBg = { r = UI.panelRaised.r, g = UI.panelRaised.g, b = UI.panelRaised.b, a = 0.9 }
+        button.normalBorder = { r = UI.success.r, g = UI.success.g, b = UI.success.b, a = 0.75 }
+        button.hoverBg = { r = UI.success.r * 0.28, g = UI.success.g * 0.4, b = UI.success.b * 0.3, a = 1 }
+        button.hoverBorder = UI.success
     elseif variant == "quiet" then
-        button.normalBg = { r = 0.039, g = 0.043, b = 0.057, a = 0.9 }
+        button.normalBg = { r = UI.panelRaised.r, g = UI.panelRaised.g, b = UI.panelRaised.b, a = 0.85 }
         button.normalBorder = UI.borderSoft
-        button.hoverBg = UI.panelRaised
+        button.hoverBg = { r = 0.176, g = 0.196, b = 0.235, a = 0.98 }
         button.hoverBorder = UI.accent
-        button.restSheen = 0.025
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, button.restSheen)
-        end
     else
         button.normalBg = UI.panelRaised
         button.normalBorder = UI.border
-        button.hoverBg = { r = 0.14, g = 0.105, b = 0.135, a = 0.98 }
+        button.hoverBg = { r = 0.176, g = 0.196, b = 0.235, a = 0.98 }
         button.hoverBorder = UI.accent
-        button.restSheen = 0.035
-        if button.sheen then
-            button.sheen:SetColorTexture(1, 1, 1, button.restSheen)
-        end
     end
 
     ApplyButtonVisualState(button, "rest")
 end
 
-function MakeToolbarCapsule(parent, x, y, width, height, accent)
+-- A quiet inset that groups one row of controls inside a section.
+function MakeToolbarCapsule(parent, x, y, width, height)
     capsule = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     capsule:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     capsule:SetSize(width, height)
@@ -5057,41 +4754,8 @@ function MakeToolbarCapsule(parent, x, y, width, height, accent)
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    capsule:SetBackdropColor(0.018, 0.02, 0.028, 0.5)
-    capsule:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.38)
-    accent = accent or UI.accent3
-    capsule.innerGlow = capsule:CreateTexture(nil, "BORDER")
-    capsule.innerGlow:SetPoint("TOPLEFT", capsule, "TOPLEFT", 6, -5)
-    capsule.innerGlow:SetPoint("BOTTOMRIGHT", capsule, "BOTTOMRIGHT", -6, 5)
-    capsule.innerGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.055)
-
-    capsule.bottomShade = capsule:CreateTexture(nil, "BORDER")
-    capsule.bottomShade:SetPoint("BOTTOMLEFT", capsule, "BOTTOMLEFT", 7, 5)
-    capsule.bottomShade:SetPoint("BOTTOMRIGHT", capsule, "BOTTOMRIGHT", -7, 5)
-    capsule.bottomShade:SetHeight(math.max(8, math.floor(height * 0.36)))
-    capsule.bottomShade:SetColorTexture(0, 0, 0, 0.16)
-
-    capsule.topSheen = capsule:CreateTexture(nil, "BORDER")
-    capsule.topSheen:SetPoint("TOPLEFT", capsule, "TOPLEFT", 10, -5)
-    capsule.topSheen:SetPoint("TOPRIGHT", capsule, "TOPRIGHT", -10, -5)
-    capsule.topSheen:SetHeight(1)
-    capsule.topSheen:SetColorTexture(1, 1, 1, 0.055)
-
-    capsule.bottomGlow = capsule:CreateTexture(nil, "ARTWORK")
-    capsule.bottomGlow:SetPoint("BOTTOMLEFT", capsule, "BOTTOMLEFT", 12, 4)
-    capsule.bottomGlow:SetPoint("BOTTOMRIGHT", capsule, "BOTTOMRIGHT", -12, 4)
-    capsule.bottomGlow:SetHeight(1)
-    capsule.bottomGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.22)
-
-    capsule.leftPin = capsule:CreateTexture(nil, "ARTWORK")
-    capsule.leftPin:SetPoint("LEFT", capsule, "LEFT", 8, 0)
-    capsule.leftPin:SetSize(2, math.max(10, height - 14))
-    capsule.leftPin:SetColorTexture(accent.r, accent.g, accent.b, 0.34)
-    capsule.accentLine = capsule:CreateTexture(nil, "ARTWORK")
-    capsule.accentLine:SetPoint("TOPLEFT", capsule, "TOPLEFT", 8, -3)
-    capsule.accentLine:SetPoint("TOPRIGHT", capsule, "TOPRIGHT", -8, -3)
-    capsule.accentLine:SetHeight(1)
-    capsule.accentLine:SetColorTexture(accent.r, accent.g, accent.b, 0.32)
+    capsule:SetBackdropColor(UI.panelDeep.r, UI.panelDeep.g, UI.panelDeep.b, 0.55)
+    capsule:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.32)
     return capsule
 end
 
@@ -5099,34 +4763,6 @@ function StylePopoverPanel(panel, accent)
     if not panel then
         return
     end
-
-    accent = accent or UI.accent3
-    panel.popoverGlow = panel:CreateTexture(nil, "BORDER")
-    panel.popoverGlow:SetPoint("TOPLEFT", panel, "TOPLEFT", 7, -7)
-    panel.popoverGlow:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -7, 7)
-    panel.popoverGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.08)
-
-    panel.popoverTopLine = panel:CreateTexture(nil, "ARTWORK")
-    panel.popoverTopLine:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -5)
-    panel.popoverTopLine:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, -5)
-    panel.popoverTopLine:SetHeight(1)
-    panel.popoverTopLine:SetColorTexture(accent.r, accent.g, accent.b, 0.36)
-
-    panel.popoverBottomShade = panel:CreateTexture(nil, "BORDER")
-    panel.popoverBottomShade:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 7, 7)
-    panel.popoverBottomShade:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -7, 7)
-    panel.popoverBottomShade:SetHeight(18)
-    panel.popoverBottomShade:SetColorTexture(0, 0, 0, 0.14)
-
-    panel.popoverBottomMeter = panel:CreateTexture(nil, "ARTWORK")
-    panel.popoverBottomMeter:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 14, 8)
-    panel.popoverBottomMeter:SetSize(46, 1)
-    panel.popoverBottomMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.28)
-
-    panel.popoverDot = panel:CreateTexture(nil, "OVERLAY")
-    panel.popoverDot:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -10)
-    panel.popoverDot:SetSize(6, 6)
-    panel.popoverDot:SetColorTexture(accent.r, accent.g, accent.b, 0.9)
 
     ApplyPopoverAccent(panel, accent)
 end
@@ -5136,123 +4772,8 @@ function ApplyPopoverAccent(panel, accent)
         return
     end
 
-    accent = accent or UI.accent3
-    panel:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.78)
-    if panel.popoverGlow then
-        panel.popoverGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.08)
-    end
-    if panel.popoverTopLine then
-        panel.popoverTopLine:SetColorTexture(accent.r, accent.g, accent.b, 0.36)
-    end
-    if panel.popoverBottomMeter then
-        panel.popoverBottomMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.28)
-    end
-    if panel.popoverDot then
-        panel.popoverDot:SetColorTexture(accent.r, accent.g, accent.b, 0.9)
-    end
-end
-
-function AddButtonGlyph(button, glyph, accent)
-    if not button or not button.label then
-        return
-    end
-
-    accent = accent or UI.accent
-    if not button.glyphBadge then
-        button.glyphBadge = button:CreateTexture(nil, "ARTWORK")
-        button.glyphBadge:SetPoint("LEFT", button, "LEFT", 6, 0)
-        button.glyphBadge:SetSize(14, 14)
-    end
-    button.glyphBadge:SetColorTexture(accent.r or UI.accent.r, accent.g or UI.accent.g, accent.b or UI.accent.b, 0.72)
-    if not button.glyphDepth then
-        button.glyphDepth = button:CreateTexture(nil, "ARTWORK")
-        button.glyphDepth:SetPoint("BOTTOMLEFT", button.glyphBadge, "BOTTOMLEFT", 2, 2)
-        button.glyphDepth:SetPoint("BOTTOMRIGHT", button.glyphBadge, "BOTTOMRIGHT", -2, 2)
-        button.glyphDepth:SetHeight(5)
-    end
-    button.glyphDepth:SetColorTexture(0, 0, 0, 0.16)
-    if not button.glyphSheen then
-        button.glyphSheen = button:CreateTexture(nil, "OVERLAY")
-        button.glyphSheen:SetPoint("TOPLEFT", button.glyphBadge, "TOPLEFT", 2, -2)
-        button.glyphSheen:SetPoint("TOPRIGHT", button.glyphBadge, "TOPRIGHT", -2, -2)
-        button.glyphSheen:SetHeight(4)
-    end
-    button.glyphSheen:SetColorTexture(1, 1, 1, 0.14)
-    if not button.glyphRail then
-        button.glyphRail = button:CreateTexture(nil, "OVERLAY")
-        button.glyphRail:SetPoint("BOTTOMLEFT", button.glyphBadge, "BOTTOMLEFT", 3, 2)
-        button.glyphRail:SetPoint("BOTTOMRIGHT", button.glyphBadge, "BOTTOMRIGHT", -3, 2)
-        button.glyphRail:SetHeight(1)
-    end
-    button.glyphRail:SetColorTexture(accent.r or UI.accent.r, accent.g or UI.accent.g, accent.b or UI.accent.b, 0.95)
-    if not button.glyphGlow then
-        button.glyphGlow = button:CreateTexture(nil, "BORDER")
-        button.glyphGlow:SetPoint("TOPLEFT", button.glyphBadge, "TOPLEFT", -1, 1)
-        button.glyphGlow:SetPoint("BOTTOMRIGHT", button.glyphBadge, "BOTTOMRIGHT", 1, -1)
-    end
-    button.glyphGlow:SetColorTexture(accent.r or UI.accent.r, accent.g or UI.accent.g, accent.b or UI.accent.b, 0.08)
-
-    if not button.glyphText then
-        button.glyphText = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        button.glyphText:SetPoint("CENTER", button.glyphBadge, "CENTER", 0, 0)
-    end
-    button.glyphText:SetText(glyph or "")
-    button.glyphText:SetTextColor(1, 1, 1, 0.96)
-
-    LayoutButtonLabel(button, false)
-end
-
-function AddNudgeButtonMark(button, accent)
-    if not button then
-        return
-    end
-
-    accent = accent or UI.accent3
-    button.nudgeGlow = button:CreateTexture(nil, "BORDER")
-    button.nudgeGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-    button.nudgeGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-    button.nudgeGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.07)
-    button.nudgeMeter = button:CreateTexture(nil, "ARTWORK")
-    button.nudgeMeter:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 7, 4)
-    button.nudgeMeter:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -7, 4)
-    button.nudgeMeter:SetHeight(1)
-    button.nudgeMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.34)
-end
-
-function AddZoomPresetMark(button, accent)
-    if not button then
-        return
-    end
-
-    accent = accent or UI.accent
-    button.zoomGlow = button:CreateTexture(nil, "BORDER")
-    button.zoomGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-    button.zoomGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-    button.zoomGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.08)
-    button.zoomGlow:Hide()
-    button.zoomMeter = button:CreateTexture(nil, "ARTWORK")
-    button.zoomMeter:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 6, 4)
-    button.zoomMeter:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -6, 4)
-    button.zoomMeter:SetHeight(1)
-    button.zoomMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.32)
-end
-
-function AddSizePresetMark(button, accent)
-    if not button then
-        return
-    end
-
-    accent = accent or UI.accent3
-    button.sizeGlow = button:CreateTexture(nil, "BORDER")
-    button.sizeGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-    button.sizeGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-    button.sizeGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.08)
-    button.sizeGlow:Hide()
-    button.sizeMeter = button:CreateTexture(nil, "ARTWORK")
-    button.sizeMeter:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 6, 4)
-    button.sizeMeter:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -6, 4)
-    button.sizeMeter:SetHeight(1)
-    button.sizeMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.32)
+    accent = accent or UI.border
+    panel:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.7)
 end
 
 function SetButtonEnabledState(button, enabled)
@@ -5275,12 +4796,6 @@ function SetButtonEnabledState(button, enabled)
         color = enabled and UI.text or UI.muted
         button.label:SetTextColor(color.r, color.g, color.b, enabled and color.a or 0.62)
     end
-    if button.glyphText then
-        button.glyphText:SetTextColor(1, 1, 1, enabled and 0.96 or 0.48)
-    end
-    if button.glyphBadge then
-        button.glyphBadge:SetAlpha(enabled and 1 or 0.42)
-    end
 end
 
 function SetLayerToggleButtonState(button, active, enabled, accent)
@@ -5292,48 +4807,31 @@ function SetLayerToggleButtonState(button, active, enabled, accent)
     active = active == true
     enabled = enabled == true
 
+    -- Selected toggles read as filled; the rest stay quiet.
     if active then
         button.normalBg = {
-            r = math.min(1, accent.r * 0.22 + 0.035),
-            g = math.min(1, accent.g * 0.22 + 0.035),
-            b = math.min(1, accent.b * 0.22 + 0.045),
-            a = 0.94,
+            r = math.min(1, accent.r * 0.3 + UI.panelRaised.r),
+            g = math.min(1, accent.g * 0.3 + UI.panelRaised.g),
+            b = math.min(1, accent.b * 0.3 + UI.panelRaised.b),
+            a = 0.96,
         }
         button.normalBorder = accent
         button.hoverBg = {
-            r = math.min(1, accent.r * 0.32 + 0.045),
-            g = math.min(1, accent.g * 0.32 + 0.045),
-            b = math.min(1, accent.b * 0.32 + 0.055),
-            a = 0.98,
+            r = math.min(1, accent.r * 0.42 + UI.panelRaised.r),
+            g = math.min(1, accent.g * 0.42 + UI.panelRaised.g),
+            b = math.min(1, accent.b * 0.42 + UI.panelRaised.b),
+            a = 1,
         }
-        button.hoverBorder = UI.accent2
+        button.hoverBorder = accent
     else
-        button.normalBg = { r = 0.039, g = 0.043, b = 0.057, a = 0.9 }
+        button.normalBg = { r = UI.panelRaised.r, g = UI.panelRaised.g, b = UI.panelRaised.b, a = 0.85 }
         button.normalBorder = UI.borderSoft
-        button.hoverBg = UI.panelRaised
+        button.hoverBg = { r = 0.176, g = 0.196, b = 0.235, a = 0.98 }
         button.hoverBorder = UI.accent
     end
 
     button:SetBackdropColor(button.normalBg.r, button.normalBg.g, button.normalBg.b, button.normalBg.a)
     button:SetBackdropBorderColor(button.normalBorder.r, button.normalBorder.g, button.normalBorder.b, active and 1 or (button.normalBorder.a or 0.78))
-    if button.sheen then
-        button.sheen:SetColorTexture(1, 1, 1, active and 0.08 or 0.025)
-    end
-    if button.pressLine then
-        button.pressLine:SetColorTexture(accent.r, accent.g, accent.b, active and 0.86 or 0.28)
-    end
-    if button.activeDot then
-        button.activeDot:SetColorTexture(accent.r, accent.g, accent.b, active and 0.96 or 0.28)
-        button.activeDot:SetAlpha(enabled and 1 or 0.35)
-    end
-    if button.activeMeter then
-        button.activeMeter:SetColorTexture(accent.r, accent.g, accent.b, active and 0.9 or 0.22)
-        button.activeMeter:SetWidth(active and (button.activeMeterActiveWidth or 18) or 8)
-        button.activeMeter:SetAlpha(enabled and 1 or 0.35)
-    end
-    if button.disabledWash then
-        button.disabledWash:SetColorTexture(0, 0, 0, active and 0.12 or 0.34)
-    end
 
     SetButtonEnabledState(button, enabled)
     if active and enabled and button.label then
@@ -5434,29 +4932,6 @@ function MakeInspectorChip(parent, width)
     chip:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.82)
     chip:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
 
-    chip.sheen = chip:CreateTexture(nil, "BORDER")
-    chip.sheen:SetPoint("TOPLEFT", chip, "TOPLEFT", 5, -3)
-    chip.sheen:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -5, -3)
-    chip.sheen:SetHeight(6)
-    chip.sheen:SetColorTexture(1, 1, 1, 0.035)
-
-    chip.glow = chip:CreateTexture(nil, "BORDER")
-    chip.glow:SetPoint("TOPLEFT", chip, "TOPLEFT", 5, -4)
-    chip.glow:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", -5, 4)
-    chip.glow:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.06)
-
-    chip.bottomShade = chip:CreateTexture(nil, "BORDER")
-    chip.bottomShade:SetPoint("BOTTOMLEFT", chip, "BOTTOMLEFT", 5, 4)
-    chip.bottomShade:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", -5, 4)
-    chip.bottomShade:SetHeight(7)
-    chip.bottomShade:SetColorTexture(0, 0, 0, 0.12)
-
-    chip.accentLine = chip:CreateTexture(nil, "ARTWORK")
-    chip.accentLine:SetPoint("BOTTOMLEFT", chip, "BOTTOMLEFT", 8, 4)
-    chip.accentLine:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", -8, 4)
-    chip.accentLine:SetHeight(1)
-    chip.accentLine:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.24)
-
     chip.label = chip:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     chip.label:SetPoint("CENTER")
     chip.label:SetWidth(width - 10)
@@ -5479,36 +4954,9 @@ function MakeInfoChip(parent, width, height)
     chip:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.72)
     chip:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.72)
 
-    chip.glow = chip:CreateTexture(nil, "BORDER")
-    chip.glow:SetPoint("TOPLEFT", chip, "TOPLEFT", 5, -4)
-    chip.glow:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", -5, 4)
-    chip.glow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.06)
-
-    chip.rail = chip:CreateTexture(nil, "ARTWORK")
-    chip.rail:SetPoint("LEFT", chip, "LEFT", 5, 0)
-    chip.rail:SetSize(2, math.max(9, (height or 20) - 9))
-    chip.rail:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.28)
-
-    chip.sheen = chip:CreateTexture(nil, "BORDER")
-    chip.sheen:SetPoint("TOPLEFT", chip, "TOPLEFT", 7, -3)
-    chip.sheen:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -7, -3)
-    chip.sheen:SetHeight(5)
-    chip.sheen:SetColorTexture(1, 1, 1, 0.028)
-
-    chip.bottomShade = chip:CreateTexture(nil, "BORDER")
-    chip.bottomShade:SetPoint("BOTTOMLEFT", chip, "BOTTOMLEFT", 6, 4)
-    chip.bottomShade:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", -6, 4)
-    chip.bottomShade:SetHeight(7)
-    chip.bottomShade:SetColorTexture(0, 0, 0, 0.13)
-
-    chip.meter = chip:CreateTexture(nil, "ARTWORK")
-    chip.meter:SetPoint("BOTTOMLEFT", chip, "BOTTOMLEFT", 12, 4)
-    chip.meter:SetSize(math.max(14, math.floor(width * 0.34)), 1)
-    chip.meter:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.22)
-
     chip.text = chip:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    chip.text:SetPoint("LEFT", chip, "LEFT", 12, 0)
-    chip.text:SetPoint("RIGHT", chip, "RIGHT", -7, 0)
+    chip.text:SetPoint("LEFT", chip, "LEFT", 8, 0)
+    chip.text:SetPoint("RIGHT", chip, "RIGHT", -8, 0)
     chip.text:SetJustifyH("CENTER")
     chip.text:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
 
@@ -5520,71 +4968,36 @@ function SetInfoChip(chip, text, accent)
         return
     end
 
-    accent = accent or UI.borderSoft
+    accent = accent or UI.muted
     chip.text:SetText(text or "")
-    chip.text:SetTextColor(UI.text.r, UI.text.g, UI.text.b, UI.text.a)
-    chip:SetBackdropBorderColor(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, accent.a or 0.82)
-    chip:SetBackdropColor(
-        math.min(1, (accent.r or UI.borderSoft.r) * 0.12 + UI.panelRaised.r),
-        math.min(1, (accent.g or UI.borderSoft.g) * 0.12 + UI.panelRaised.g),
-        math.min(1, (accent.b or UI.borderSoft.b) * 0.12 + UI.panelRaised.b),
-        0.78
-    )
-    if chip.rail then
-        chip.rail:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, 0.78)
-    end
-    if chip.glow then
-        chip.glow:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, 0.1)
-    end
-    if chip.bottomShade then
-        chip.bottomShade:SetColorTexture(0, 0, 0, 0.1)
-    end
-    if chip.sheen then
-        chip.sheen:SetColorTexture(1, 1, 1, 0.038)
-    end
-    if chip.meter then
-        chip.meter:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, 0.42)
-    end
+    chip.text:SetTextColor(accent.r, accent.g, accent.b, 0.95)
+    chip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.45)
+    chip:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.72)
 end
 
+function IsAttentionAccent(accent)
+    return accent == UI.danger or accent == UI.accent2
+end
+
+-- Sections stay visually neutral; the badge text carries state, and the border
+-- only lights up when a section actually needs the player's attention.
 function SetSectionState(section, badgeText, accent, active)
     if not section then
         return
     end
 
-    accent = accent or UI.borderSoft
-    alpha = active and 0.96 or 0.62
-    section:SetBackdropBorderColor(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.86 or 0.58)
-    if section.rail then
-        section.rail:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, alpha)
-    end
-    if section.glyphBg then
-        section.glyphBg:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.26 or 0.14)
-    end
-    if section.glyph then
-        section.glyph:SetTextColor(1, 1, 1, active and 0.96 or 0.68)
-    end
-    if section.glint then
-        section.glint:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.24 or 0.12)
-    end
-    if section.activeWash then
-        section.activeWash:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.038 or 0.018)
-    end
-    if section.edgeGlow then
-        section.edgeGlow:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.28 or 0.12)
-    end
-    if section.cornerMark then
-        section.cornerMark:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.5 or 0.2)
-    end
-    if section.statusDot then
-        section.statusDot:SetColorTexture(accent.r or UI.borderSoft.r, accent.g or UI.borderSoft.g, accent.b or UI.borderSoft.b, active and 0.98 or 0.58)
+    accent = accent or UI.muted
+    if IsAttentionAccent(accent) then
+        section:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.7)
+    else
+        section:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     end
     if section.title then
-        section.title:SetTextColor(active and UI.text.r or UI.muted.r, active and UI.text.g or UI.muted.g, active and UI.text.b or UI.muted.b, active and 1 or 0.82)
+        section.title:SetTextColor(UI.text.r, UI.text.g, UI.text.b, active and 1 or 0.7)
     end
     if section.badge then
         section.badge:SetText(badgeText or "")
-        section.badge:SetTextColor(accent.r or UI.muted.r, accent.g or UI.muted.g, accent.b or UI.muted.b, active and 0.98 or 0.72)
+        section.badge:SetTextColor(accent.r or UI.muted.r, accent.g or UI.muted.g, accent.b or UI.muted.b, active and 0.95 or 0.7)
     end
 end
 
@@ -5593,23 +5006,8 @@ function SetFocusedSection(section, focused)
         return
     end
 
-    if focused then
-        if section.edgeGlow then
-            section.edgeGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.58)
-        end
-        if section.activeWash then
-            section.activeWash:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.065)
-        end
-        if section.softShadow then
-            section.softShadow:SetColorTexture(UI.shadow.r, UI.shadow.g, UI.shadow.b, math.min(0.48, (section.softShadowAlpha or UI.shadow.a) + 0.12))
-        end
-    else
-        if UpdateStudioHud then
-            UpdateStudioHud()
-        end
-        if section.softShadow then
-            section.softShadow:SetColorTexture(UI.shadow.r, UI.shadow.g, UI.shadow.b, section.softShadowAlpha or UI.shadow.a)
-        end
+    if not focused and UpdateStudioHud then
+        UpdateStudioHud()
     end
 end
 
@@ -5628,129 +5026,53 @@ function SetInspectorChip(index, text, accent)
     end
 
     chip.label:SetText(text or "")
-    accent = accent or UI.borderSoft
-    chip:SetBackdropBorderColor(accent.r, accent.g, accent.b, accent.a or 0.95)
-    chip:SetBackdropColor(
-        math.min(1, accent.r * 0.1 + UI.panelRaised.r),
-        math.min(1, accent.g * 0.1 + UI.panelRaised.g),
-        math.min(1, accent.b * 0.1 + UI.panelRaised.b),
-        0.82
-    )
-    if chip.accentLine then
-        chip.accentLine:SetColorTexture(accent.r, accent.g, accent.b, 0.42)
-    end
-    if chip.glow then
-        chip.glow:SetColorTexture(accent.r, accent.g, accent.b, 0.1)
-    end
-    if chip.sheen then
-        chip.sheen:SetColorTexture(1, 1, 1, 0.046)
-    end
+    accent = accent or UI.muted
+    chip.label:SetTextColor(accent.r, accent.g, accent.b, 0.95)
+    chip:SetBackdropBorderColor(accent.r, accent.g, accent.b, 0.45)
+    chip:SetBackdropColor(UI.panelRaised.r, UI.panelRaised.g, UI.panelRaised.b, 0.82)
 end
 
+-- Keeps every "what is going on right now" readout in sync: the section badges,
+-- the payload counter in the footer, and the payload popout.
 function UpdateStudioHud()
-    route, routeColor = GetChatPreviewRoute()
     readinessLabel, readinessAccent, _, canSend = GetSendReadiness()
-    if R.headerActionCapsule and R.headerActionCapsule.accentLine then
-        R.headerActionCapsule.accentLine:SetColorTexture(readinessAccent.r, readinessAccent.g, readinessAccent.b, canSend and 0.36 or 0.5)
-        R.headerActionCapsule:SetBackdropBorderColor(readinessAccent.r, readinessAccent.g, readinessAccent.b, canSend and 0.32 or 0.48)
-    end
-    if R.headerActionGlow then
-        R.headerActionGlow:SetColorTexture(readinessAccent.r, readinessAccent.g, readinessAccent.b, canSend and 0.12 or 0.22)
-    end
-    if R.headerStatusDot then
-        R.headerStatusDot:SetColorTexture(readinessAccent.r, readinessAccent.g, readinessAccent.b, 0.96)
-    end
-    if R.headerStatusRail then
-        R.headerStatusRail:SetColorTexture(readinessAccent.r, readinessAccent.g, readinessAccent.b, canSend and 0.68 or 0.92)
-    end
-    if R.headerBand then
-        R.headerBand:SetColorTexture(readinessAccent.r * 0.055 + 0.052, readinessAccent.g * 0.055 + 0.054, readinessAccent.b * 0.055 + 0.064, 0.76)
-    end
-    if R.routeHudChip then
-        SetInfoChip(R.routeHudChip, ClipChipText(route, 24), routeColor)
-        R.routeHudChip.tooltipTitle = "Route: " .. route
-        R.routeHudChip.tooltipBody = "Preview and send route for the current message."
-    end
 
     totalCount = #(ImgSenderDB.assets or {})
     visibleCount = GetVisibleMessageAssetCount()
-    messageLabel = totalCount > 0 and (visibleCount .. " visible / " .. totalCount) or "Draft image"
-    messageAccent = UI.accent3
+    messageAccent = UI.muted
     if totalCount > 0 and visibleCount == 0 then
         messageAccent = UI.danger
     elseif totalCount >= MAX_MESSAGE_IMAGES then
         messageAccent = UI.accent2
     end
-    if R.messageHudChip then
-        SetInfoChip(R.messageHudChip, messageLabel, messageAccent)
-        R.messageHudChip.tooltipTitle = "Message images"
-        if totalCount == 0 then
-            R.messageHudChip.tooltipBody = "No images added yet; the draft image will be used."
-        elseif visibleCount == 0 then
-            R.messageHudChip.tooltipBody = "No visible message images, so sending is blocked."
-        elseif totalCount >= MAX_MESSAGE_IMAGES then
-            R.messageHudChip.tooltipBody = "Message is at the " .. MAX_MESSAGE_IMAGES .. " image limit."
-        else
-            R.messageHudChip.tooltipBody = visibleCount .. " visible image(s), " .. totalCount .. " total image(s)."
-        end
-    end
 
-    red = ClampColor(ImgSenderDB.iconRed)
-    green = ClampColor(ImgSenderDB.iconGreen)
-    blue = ClampColor(ImgSenderDB.iconBlue)
-    tintLabel = GetTintPresetLabel(red, green, blue)
-    if tintLabel == "Custom" then
-        tintLabel = "RGB " .. red .. "," .. green .. "," .. blue
-    else
-        tintLabel = "Tint " .. tintLabel
-    end
-    if R.tintHudChip then
-        SetInfoChip(R.tintHudChip, ClipChipText(tintLabel, 18), { r = red / 255, g = green / 255, b = blue / 255, a = 0.95 })
-        R.tintHudChip.tooltipTitle = "Tint: " .. GetTintPresetLabel(red, green, blue)
-        R.tintHudChip.tooltipBody = "RGB " .. red .. ", " .. green .. ", " .. blue .. "."
-    end
-
-    imageText = GetImageText()
-    payloadText = GetPayload()
-    imageLength = #imageText
-    payloadLength = #payloadText
-    payloadAccent = UI.success
+    payloadLength = #GetPayload()
+    payloadAccent = UI.muted
     if payloadLength >= 240 then
         payloadAccent = UI.danger
     elseif payloadLength >= 180 then
         payloadAccent = UI.accent2
-    elseif payloadLength >= 120 then
-        payloadAccent = UI.accent3
     end
     if R.payloadHudChip then
-        SetInfoChip(R.payloadHudChip, FormatPayloadLength(payloadLength) .. " chars", payloadAccent)
-        if R.payloadHudFill then
-            fillWidth = math.max(8, math.min(178, math.floor((payloadLength / 255) * 178 + 0.5)))
-            R.payloadHudFill:SetWidth(fillWidth)
-            R.payloadHudFill:SetColorTexture(payloadAccent.r, payloadAccent.g, payloadAccent.b, 0.24)
-        end
-        if R.payloadHudPulse then
-            R.payloadHudPulse:SetColorTexture(payloadAccent.r, payloadAccent.g, payloadAccent.b, payloadLength > 0 and 0.12 or 0.05)
-        end
-        R.payloadHudChip.tooltipTitle = "Payload size"
-        R.payloadHudChip.tooltipBody = FormatPayloadLength(payloadLength) .. " payload chars, " .. FormatPayloadLength(imageLength) .. " image chars."
+        SetInfoChip(R.payloadHudChip, payloadLength .. " / 255", payloadAccent)
+        R.payloadHudChip.tooltipTitle = "Message size"
+        R.payloadHudChip.tooltipBody = "Addon messages are limited to 255 characters. Fewer or smaller images keep you under the limit."
     end
     UpdatePayloadPanel()
 
     selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
-    activeAsset = NormalizeAsset(selectedAsset or ImgSenderDB)
-    imageBadge = selectedAssetIndex and ("L" .. selectedAssetIndex) or "DRAFT"
-    imageAccent = selectedAsset and UI.accent2 or UI.accent3
+    imageBadge = selectedAssetIndex and ("Editing image " .. selectedAssetIndex) or "Editing draft"
+    imageAccent = UI.muted
     if selectedAsset and selectedAsset.visible == false then
-        imageBadge = imageBadge .. " HIDDEN"
+        imageBadge = imageBadge .. " (hidden)"
         imageAccent = UI.danger
     elseif selectedAsset and selectedAsset.locked then
-        imageBadge = imageBadge .. " LOCK"
+        imageBadge = imageBadge .. " (locked)"
         imageAccent = UI.accent2
     end
     fieldsValid, fieldGuidance = IsImageFieldStateValid()
     if not fieldsValid then
-        imageBadge = "FIX IMG"
+        imageBadge = "Check the highlighted field"
         imageAccent = UI.danger
         if R.imageSection then
             R.imageSection.tooltipTitle = "Fix image fields"
@@ -5761,17 +5083,24 @@ function UpdateStudioHud()
         R.imageSection.tooltipBody = "Current image properties are valid."
     end
 
-    pickerBadge = string.upper(GetPickerGroupLabel(pickerMode))
-    if #searchResults > 0 and #resultButtons > 0 then
-        maxPage = math.max(1, math.ceil(#searchResults / #resultButtons))
-        pickerBadge = pickerBadge .. " " .. searchPage .. "/" .. maxPage
+    if totalCount == 0 then
+        messageBadge = "No images added yet"
+    elseif visibleCount == totalCount then
+        messageBadge = totalCount .. " of " .. MAX_MESSAGE_IMAGES .. " images"
+    else
+        messageBadge = visibleCount .. " of " .. totalCount .. " shown"
     end
 
-    SetSectionState(R.deliverySection, readinessLabel, canSend and readinessAccent or UI.danger, true)
+    pickerBadge = GetPickerGroupLabel(pickerMode)
+    if #searchResults > 0 and #resultButtons > 0 then
+        pickerBadge = pickerBadge .. " - " .. #searchResults .. " icons"
+    end
+
+    SetSectionState(R.deliverySection, readinessLabel, canSend and UI.success or readinessAccent, true)
     SetSectionState(R.imageSection, imageBadge, imageAccent, true)
-    SetSectionState(R.previewSection, "", { r = red / 255, g = green / 255, b = blue / 255, a = 0.95 }, true)
-    SetSectionState(R.messageSection, totalCount > 0 and (visibleCount .. "/" .. totalCount .. " IMG") or "DRAFT", messageAccent, totalCount > 0)
-    SetSectionState(R.pickerSection, pickerBadge, UI.accent3, true)
+    SetSectionState(R.previewSection, "", UI.muted, true)
+    SetSectionState(R.messageSection, messageBadge, messageAccent, totalCount > 0)
+    SetSectionState(R.pickerSection, pickerBadge, UI.muted, true)
 end
 
 function UpdateInspectorChips()
@@ -5820,29 +5149,12 @@ function UpdateSizeLockButton()
 
     for _, button in ipairs(sizePresetButtons) do
         active = button.presetWidth == width and button.presetHeight == height
-        SetLayerToggleButtonState(button, active, editEnabled, UI.accent3)
-        if button.sizeGlow then
-            if active then
-                button.sizeGlow:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.12)
-                button.sizeGlow:Show()
-            else
-                button.sizeGlow:Hide()
-            end
-        end
+        SetLayerToggleButtonState(button, active, editEnabled, UI.accent)
     end
 
     for _, button in ipairs(zoomPresetButtons) do
-        active = button.presetZoom and button.presetZoom == zoom
         if button.presetZoom then
-            SetLayerToggleButtonState(button, active, editEnabled, UI.accent)
-            if button.zoomGlow then
-                if active then
-                    button.zoomGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.12)
-                    button.zoomGlow:Show()
-                else
-                    button.zoomGlow:Hide()
-                end
-            end
+            SetLayerToggleButtonState(button, button.presetZoom == zoom, editEnabled, UI.accent)
         else
             SetButtonEnabledState(button, editEnabled)
         end
@@ -5854,24 +5166,7 @@ function UpdateTransformButtons()
     editEnabled = not IsSelectedAssetLocked()
 
     for _, button in ipairs(R.transformButtons or {}) do
-        isActive = button.transformValue == activeTransform
-        SetLayerToggleButtonState(button, isActive, editEnabled, isActive and UI.accent2 or UI.accent3)
-        if button.transformLine then
-            if isActive then
-                button.transformLine:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.96)
-                button.transformLine:Show()
-            else
-                button.transformLine:Hide()
-            end
-        end
-        if button.transformGlow then
-            if isActive then
-                button.transformGlow:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.12)
-                button.transformGlow:Show()
-            else
-                button.transformGlow:Hide()
-            end
-        end
+        SetLayerToggleButtonState(button, button.transformValue == activeTransform, editEnabled, UI.accent)
     end
 end
 
@@ -5887,47 +5182,24 @@ function UpdateTintPresetButtons()
         button.isActive = isActive
         if isActive then
             activeLabel = preset.label
-            button:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
-            button:SetBackdropColor(0.07, 0.04, 0.06, 0.96)
-            if button.activeOverlay then
-                button.activeOverlay:Show()
-                button.activeCheck:Show()
-            end
-            if button.swatchGlow then
-                button.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.22)
-            end
-            if button.swatchRail then
-                button.swatchRail:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.88)
-            end
+            -- A white ring reads as "selected" against any swatch colour.
+            button:SetBackdropBorderColor(UI.text.r, UI.text.g, UI.text.b, 1)
         else
             button:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-            button:SetBackdropColor(0.025, 0.027, 0.035, 0.95)
-            if button.activeOverlay then
-                button.activeOverlay:Hide()
+        end
+        button:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, UI.field.a)
+        if button.activeCheck then
+            if isActive then
+                button.activeCheck:Show()
+            else
                 button.activeCheck:Hide()
-            end
-            if button.swatchGlow then
-                button.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.08)
-            end
-            if button.swatchRail then
-                button.swatchRail:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.38)
             end
         end
     end
 
     if R.filterStateText then
         R.filterStateText:SetText(activeLabel or "Custom")
-        if activeLabel then
-            R.filterStateText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
-            if R.filterStateTextBg then
-                R.filterStateTextBg:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.28)
-            end
-        else
-            R.filterStateText:SetTextColor(UI.accent2.r, UI.accent2.g, UI.accent2.b, 1)
-            if R.filterStateTextBg then
-                R.filterStateTextBg:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.18)
-            end
-        end
+        R.filterStateText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
     end
 end
 
@@ -5961,83 +5233,33 @@ function MakeSwatchButton(parent, preset, width, height)
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    button:SetBackdropColor(0.025, 0.027, 0.035, 0.95)
+    button:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, UI.field.a)
     button:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
 
     button.swatch = button:CreateTexture(nil, "ARTWORK")
-    button.swatch:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -4)
-    button.swatch:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 4)
+    button.swatch:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
+    button.swatch:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
     button.swatch:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 1)
-
-    button.swatchGlow = button:CreateTexture(nil, "BORDER")
-    button.swatchGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
-    button.swatchGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
-    button.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.08)
-
-    button.swatchSheen = button:CreateTexture(nil, "OVERLAY")
-    button.swatchSheen:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-    button.swatchSheen:SetPoint("TOPRIGHT", button, "TOPRIGHT", -5, -4)
-    button.swatchSheen:SetHeight(7)
-    button.swatchSheen:SetColorTexture(1, 1, 1, 0.16)
-
-    button.swatchDepth = button:CreateTexture(nil, "OVERLAY")
-    button.swatchDepth:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 5, 4)
-    button.swatchDepth:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-    button.swatchDepth:SetHeight(6)
-    button.swatchDepth:SetColorTexture(0, 0, 0, 0.18)
-
-    button.swatchRail = button:CreateTexture(nil, "OVERLAY")
-    button.swatchRail:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 6, 4)
-    button.swatchRail:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -6, 4)
-    button.swatchRail:SetHeight(2)
-    button.swatchRail:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.38)
-
-    button.activeOverlay = button:CreateTexture(nil, "OVERLAY")
-    button.activeOverlay:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -4)
-    button.activeOverlay:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 4)
-    button.activeOverlay:SetColorTexture(0, 0, 0, 0.24)
-    button.activeOverlay:Hide()
 
     button.activeCheck = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     button.activeCheck:SetPoint("CENTER", button, "CENTER", 0, 0)
-    button.activeCheck:SetText("*")
-    button.activeCheck:SetTextColor(1, 1, 1, 0.95)
-    button.activeCheck:SetShadowColor(0, 0, 0, 0.95)
-    button.activeCheck:SetShadowOffset(1, -1)
+    button.activeCheck:SetText("|cff000000*|r")
     button.activeCheck:Hide()
 
     button:SetScript("OnClick", function()
         ApplyTintPreset(preset)
     end)
     button:HookScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
-        if self.swatchGlow then
-            self.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.18)
-        end
-        if self.swatchSheen then
-            self.swatchSheen:SetColorTexture(1, 1, 1, 0.2)
-        end
+        self:SetBackdropBorderColor(UI.text.r, UI.text.g, UI.text.b, 1)
     end)
     button:HookScript("OnLeave", function(self)
         if self.isActive then
-            self:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
-            if self.swatchGlow then
-                self.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.22)
-            end
-            if self.swatchSheen then
-                self.swatchSheen:SetColorTexture(1, 1, 1, 0.2)
-            end
+            self:SetBackdropBorderColor(UI.text.r, UI.text.g, UI.text.b, 1)
         else
             self:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
-            if self.swatchGlow then
-                self.swatchGlow:SetColorTexture(preset.red / 255, preset.green / 255, preset.blue / 255, 0.08)
-            end
-            if self.swatchSheen then
-                self.swatchSheen:SetColorTexture(1, 1, 1, 0.16)
-            end
         end
     end)
-    AddTooltip(button, preset.label, "Apply this tint preset.")
+    AddTooltip(button, preset.label, "Tint the image " .. string.lower(preset.label) .. ".")
 
     return button
 end
@@ -6073,108 +5295,39 @@ function MakeSelectButton(parent, text, width)
     StyleButton(button, "quiet")
 
     button.selectAccent = UI.accent
-    button.selectGlow = button:CreateTexture(nil, "BORDER")
-    button.selectGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 7, -4)
-    button.selectGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -27, 4)
-    button.selectGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.08)
 
-    button.selectTopLine = button:CreateTexture(nil, "ARTWORK")
-    button.selectTopLine:SetPoint("TOPLEFT", button, "TOPLEFT", 10, -4)
-    button.selectTopLine:SetPoint("TOPRIGHT", button, "TOPRIGHT", -31, -4)
-    button.selectTopLine:SetHeight(1)
-    button.selectTopLine:SetColorTexture(1, 1, 1, 0.055)
+    -- A small dot on the left carries the route colour; the label is left-aligned
+    -- like a real select control, with a caret pinned to the right edge.
+    button.selectDot = button:CreateTexture(nil, "OVERLAY")
+    button.selectDot:SetPoint("LEFT", button, "LEFT", 10, 0)
+    button.selectDot:SetSize(6, 6)
+    button.selectDot:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 1)
 
-    button.selectBottomShade = button:CreateTexture(nil, "BORDER")
-    button.selectBottomShade:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 8, 4)
-    button.selectBottomShade:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -30, 4)
-    button.selectBottomShade:SetHeight(8)
-    button.selectBottomShade:SetColorTexture(0, 0, 0, 0.14)
-
-    button.selectRail = button:CreateTexture(nil, "BORDER")
-    button.selectRail:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -5)
-    button.selectRail:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 4, 5)
-    button.selectRail:SetWidth(3)
-    button.selectRail:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.9)
-
-    button.selectUnderline = button:CreateTexture(nil, "BORDER")
-    button.selectUnderline:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 10, 4)
-    button.selectUnderline:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -29, 4)
-    button.selectUnderline:SetHeight(1)
-    button.selectUnderline:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.5)
-
-    button.selectLongMeter = button:CreateTexture(nil, "ARTWORK")
-    button.selectLongMeter:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 12, 5)
-    button.selectLongMeter:SetSize(math.max(34, math.floor(width * 0.28)), 1)
-    button.selectLongMeter:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.28)
-
-    button.caretBg = button:CreateTexture(nil, "BORDER")
-    button.caretBg:SetPoint("RIGHT", button, "RIGHT", -6, 0)
-    button.caretBg:SetSize(18, 18)
-    button.caretBg:SetColorTexture(0.02, 0.022, 0.03, 0.74)
-    button.caretGlow = button:CreateTexture(nil, "ARTWORK")
-    button.caretGlow:SetPoint("TOPLEFT", button.caretBg, "TOPLEFT", 2, -2)
-    button.caretGlow:SetPoint("BOTTOMRIGHT", button.caretBg, "BOTTOMRIGHT", -2, 2)
-    button.caretGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.1)
-    button.caretSheen = button:CreateTexture(nil, "ARTWORK")
-    button.caretSheen:SetPoint("TOPLEFT", button.caretBg, "TOPLEFT", 3, -3)
-    button.caretSheen:SetPoint("TOPRIGHT", button.caretBg, "TOPRIGHT", -3, -3)
-    button.caretSheen:SetHeight(5)
-    button.caretSheen:SetColorTexture(1, 1, 1, 0.12)
-    button.caretShade = button:CreateTexture(nil, "ARTWORK")
-    button.caretShade:SetPoint("BOTTOMLEFT", button.caretBg, "BOTTOMLEFT", 3, 3)
-    button.caretShade:SetPoint("BOTTOMRIGHT", button.caretBg, "BOTTOMRIGHT", -3, 3)
-    button.caretShade:SetHeight(5)
-    button.caretShade:SetColorTexture(0, 0, 0, 0.18)
-    button.selectMeter = button:CreateTexture(nil, "ARTWORK")
-    button.selectMeter:SetPoint("BOTTOM", button.caretBg, "BOTTOM", 0, 3)
-    button.selectMeter:SetSize(8, 1)
-    button.selectMeter:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.7)
-    button.caretDivider = button:CreateTexture(nil, "ARTWORK")
-    button.caretDivider:SetPoint("RIGHT", button.caretBg, "LEFT", -4, 0)
-    button.caretDivider:SetSize(1, 16)
-    button.caretDivider:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.36)
-
-    function AnchorLabel(xOffset, yOffset)
+    function AnchorLabel(yOffset)
         button.label:ClearAllPoints()
-        button.label:SetPoint("LEFT", button, "LEFT", xOffset or 14, yOffset or 0)
-        button.label:SetPoint("RIGHT", button, "RIGHT", -31, yOffset or 0)
-        button.label:SetJustifyH("CENTER")
+        button.label:SetPoint("LEFT", button, "LEFT", 24, yOffset or 0)
+        button.label:SetPoint("RIGHT", button, "RIGHT", -24, yOffset or 0)
+        button.label:SetJustifyH("LEFT")
     end
     AnchorLabel()
 
     button.caret = button:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    button.caret:SetPoint("CENTER", button.caretBg, "CENTER", 0, 1)
+    button.caret:SetPoint("RIGHT", button, "RIGHT", -10, 0)
     button.caret:SetText("v")
-    button.caret:SetTextColor(UI.accent2.r, UI.accent2.g, UI.accent2.b, 1)
+    button.caret:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, 1)
     button:SetScript("OnEnter", function(self)
         ApplyButtonVisualState(self, "hover")
-        if self.selectGlow then
-            color = self.selectAccent or UI.accent
-            self.selectGlow:SetColorTexture(color.r, color.g, color.b, 0.16)
-        end
     end)
     button:SetScript("OnLeave", function(self)
         ApplyButtonVisualState(self, "rest")
-        if self.selectGlow then
-            color = self.selectAccent or UI.accent
-            self.selectGlow:SetColorTexture(color.r, color.g, color.b, 0.08)
-        end
     end)
     button:SetScript("OnMouseDown", function(self)
         ApplyButtonVisualState(self, "pressed")
-        AnchorLabel(15, -1)
-        if button.caret then
-            button.caret:ClearAllPoints()
-            button.caret:SetPoint("CENTER", button.caretBg, "CENTER", 1, 0)
-        end
+        AnchorLabel(-1)
     end)
     button:SetScript("OnMouseUp", function(self)
         ApplyButtonVisualState(self, "hover")
-        AnchorLabel(14, 0)
-        if button.caret then
-            button.caret:ClearAllPoints()
-            button.caret:SetPoint("CENTER", button.caretBg, "CENTER", 0, 1)
-        end
+        AnchorLabel(0)
     end)
 
     return button
@@ -6187,43 +5340,8 @@ function ApplySelectAccent(button, accent)
 
     accent = accent or UI.accent
     button.selectAccent = accent
-    if button.selectRail then
-        button.selectRail:SetColorTexture(accent.r, accent.g, accent.b, 0.92)
-    end
-    if button.selectUnderline then
-        button.selectUnderline:SetColorTexture(accent.r, accent.g, accent.b, 0.54)
-    end
-    if button.selectGlow then
-        button.selectGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.08)
-    end
-    if button.selectTopLine then
-        button.selectTopLine:SetColorTexture(accent.r, accent.g, accent.b, 0.18)
-    end
-    if button.caret then
-        button.caret:SetTextColor(accent.r, accent.g, accent.b, 1)
-    end
-    if button.caretBg then
-        button.caretBg:SetColorTexture(
-            math.min(1, accent.r * 0.12 + 0.02),
-            math.min(1, accent.g * 0.12 + 0.022),
-            math.min(1, accent.b * 0.12 + 0.03),
-            0.8
-        )
-    end
-    if button.caretGlow then
-        button.caretGlow:SetColorTexture(accent.r, accent.g, accent.b, 0.12)
-    end
-    if button.caretSheen then
-        button.caretSheen:SetColorTexture(1, 1, 1, 0.14)
-    end
-    if button.caretShade then
-        button.caretShade:SetColorTexture(0, 0, 0, 0.18)
-    end
-    if button.selectMeter then
-        button.selectMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.78)
-    end
-    if button.selectLongMeter then
-        button.selectLongMeter:SetColorTexture(accent.r, accent.g, accent.b, 0.34)
+    if button.selectDot then
+        button.selectDot:SetColorTexture(accent.r, accent.g, accent.b, 1)
     end
 end
 
@@ -6306,7 +5424,7 @@ function CreatePocTypeDropdown(parent)
 end
 
 function CreateSavedMessageDropdown(parent)
-    button = MakeSelectButton(parent, "Saved", 82)
+    button = MakeSelectButton(parent, "Saved", 124)
     ApplySelectAccent(button, UI.accent3)
     AddTooltip(button, "Saved messages", "Save the current image message or load a saved message.")
     menu = CreateFrame("Frame", ADDON_NAME .. "SavedMessageDropDown", button, "UIDropDownMenuTemplate")
@@ -6419,8 +5537,8 @@ function CreateSavedManagerPanel(parent)
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    panel:SetBackdropColor(0.006, 0.006, 0.008, 0.98)
-    panel:SetBackdropBorderColor(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.9)
+    panel:SetBackdropColor(UI.panel.r, UI.panel.g, UI.panel.b, 1)
+    panel:SetBackdropBorderColor(UI.border.r, UI.border.g, UI.border.b, 1)
     AddSoftShadow(panel, 6, 0.34)
 
     panel.title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
@@ -6644,8 +5762,8 @@ function CreateCustomSenderPanel(parent)
     panel:SetPoint("CENTER", parent, "CENTER", 0, 0)
     panel:SetFrameStrata("DIALOG")
     panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
-    panel:SetBackdropColor(0.004, 0.004, 0.005, 0.99)
-    panel:SetBackdropBorderColor(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.95)
+    panel:SetBackdropColor(UI.panel.r, UI.panel.g, UI.panel.b, 1)
+    panel:SetBackdropBorderColor(UI.border.r, UI.border.g, UI.border.b, 1)
     panel.title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -14)
     panel.title:SetText("Custom Senders")
@@ -6698,52 +5816,17 @@ function CreateResultGrid(parent)
             RaiseFrameAboveChrome(button, parent, 40)
             button:SetSize(size, size)
             button:SetPoint("TOPLEFT", parent, "TOPLEFT", startX + (column - 1) * (size + spacing), startY - (row - 1) * (size + spacing))
-            AddSoftShadow(button, 2, 0.12)
             button:SetBackdrop({
                 bgFile = "Interface\\Buttons\\WHITE8X8",
                 edgeFile = "Interface\\Buttons\\WHITE8X8",
                 edgeSize = 1,
                 insets = { left = 1, right = 1, top = 1, bottom = 1 },
             })
-            SetTileRestState(button, { r = 0.025, g = 0.027, b = 0.035, a = 0.88 }, { r = 0.35, g = 0.35, b = 0.35, a = 1 })
-
-            button.mediaGlow = button:CreateTexture(nil, "BORDER")
-            button.mediaGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
-            button.mediaGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
-            button.mediaGlow:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0)
+            SetTileRestState(button, { r = UI.field.r, g = UI.field.g, b = UI.field.b, a = 0.9 }, UI.borderSoft)
 
             button.texture = button:CreateTexture(nil, "ARTWORK")
             button.texture:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
             button.texture:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
-
-            button.topSheen = button:CreateTexture(nil, "OVERLAY")
-            button.topSheen:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -4)
-            button.topSheen:SetPoint("TOPRIGHT", button, "TOPRIGHT", -4, -4)
-            button.topSheen:SetHeight(9)
-            button.topSheen:SetColorTexture(1, 1, 1, 0)
-
-            button.bottomScrim = button:CreateTexture(nil, "OVERLAY")
-            button.bottomScrim:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 4, 4)
-            button.bottomScrim:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 4)
-            button.bottomScrim:SetHeight(12)
-            button.bottomScrim:SetColorTexture(0, 0, 0, 0)
-
-            button.tileDepth = button:CreateTexture(nil, "OVERLAY")
-            button.tileDepth:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 6, 6)
-            button.tileDepth:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -6, 6)
-            button.tileDepth:SetHeight(1)
-            button.tileDepth:SetColorTexture(1, 1, 1, 0)
-
-            button.innerFrame = button:CreateTexture(nil, "OVERLAY")
-            button.innerFrame:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -5)
-            button.innerFrame:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 5)
-            button.innerFrame:SetColorTexture(1, 1, 1, 0)
-
-            button.mediaCorner = button:CreateTexture(nil, "OVERLAY")
-            button.mediaCorner:SetPoint("TOPRIGHT", button, "TOPRIGHT", -6, -6)
-            button.mediaCorner:SetSize(7, 1)
-            button.mediaCorner:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.34)
-            button.mediaCorner:Hide()
 
             button:SetScript("OnClick", function(self)
                 if self.icon then
@@ -6783,21 +5866,8 @@ function CreateResultGrid(parent)
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    R.pickerEmptyFrame:SetBackdropColor(0.018, 0.02, 0.028, 0.78)
-    R.pickerEmptyFrame:SetBackdropBorderColor(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.42)
-    R.pickerEmptyGlow = R.pickerEmptyFrame:CreateTexture(nil, "BORDER")
-    R.pickerEmptyGlow:SetPoint("TOPLEFT", R.pickerEmptyFrame, "TOPLEFT", 6, -5)
-    R.pickerEmptyGlow:SetPoint("BOTTOMRIGHT", R.pickerEmptyFrame, "BOTTOMRIGHT", -6, 5)
-    R.pickerEmptyGlow:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.07)
-    R.pickerEmptySheen = R.pickerEmptyFrame:CreateTexture(nil, "BORDER")
-    R.pickerEmptySheen:SetPoint("TOPLEFT", R.pickerEmptyFrame, "TOPLEFT", 9, -4)
-    R.pickerEmptySheen:SetPoint("TOPRIGHT", R.pickerEmptyFrame, "TOPRIGHT", -9, -4)
-    R.pickerEmptySheen:SetHeight(7)
-    R.pickerEmptySheen:SetColorTexture(1, 1, 1, 0.035)
-    R.pickerEmptyMeter = R.pickerEmptyFrame:CreateTexture(nil, "ARTWORK")
-    R.pickerEmptyMeter:SetPoint("BOTTOMLEFT", R.pickerEmptyFrame, "BOTTOMLEFT", 16, 5)
-    R.pickerEmptyMeter:SetSize(52, 1)
-    R.pickerEmptyMeter:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.28)
+    R.pickerEmptyFrame:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, 0.8)
+    R.pickerEmptyFrame:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     R.pickerEmptyFrame:Hide()
 
     R.pickerEmptyText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
@@ -6970,7 +6040,7 @@ function CreateAssetSlots(parent)
             edgeSize = 1,
             insets = { left = 1, right = 1, top = 1, bottom = 1 },
         })
-        button.labelBorder:SetBackdropColor(0.018, 0.02, 0.028, 0.92)
+        button.labelBorder:SetBackdropColor(UI.panelDeep.r, UI.panelDeep.g, UI.panelDeep.b, 0.95)
         button.labelBorder:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.82)
         button.labelBorder:Hide()
 
@@ -7064,140 +6134,68 @@ function CreateUI()
         R.frame.TitleText:SetText("")
     end
 
+    -- Header: title on the left, close on the right, one hairline underneath.
     R.headerBand = R.frame:CreateTexture(nil, "BACKGROUND")
-    R.headerBand:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 7, -7)
-    R.headerBand:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -7, -7)
-    R.headerBand:SetHeight(42)
-    R.headerBand:SetColorTexture(0.006, 0.006, 0.008, 0.98)
-
-    R.windowTopSheen = R.frame:CreateTexture(nil, "BORDER")
-    R.windowTopSheen:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 10, -8)
-    R.windowTopSheen:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -10, -8)
-    R.windowTopSheen:SetHeight(18)
-    R.windowTopSheen:SetColorTexture(1, 1, 1, 0.012)
-
-    R.windowBottomShade = R.frame:CreateTexture(nil, "BORDER")
-    R.windowBottomShade:SetPoint("BOTTOMLEFT", R.frame, "BOTTOMLEFT", 10, 8)
-    R.windowBottomShade:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -10, 8)
-    R.windowBottomShade:SetHeight(34)
-    R.windowBottomShade:SetColorTexture(0, 0, 0, 0.15)
-
-    R.windowAccentGlow = R.frame:CreateTexture(nil, "ARTWORK")
-    R.windowAccentGlow:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 18, -50)
-    R.windowAccentGlow:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -18, -50)
-    R.windowAccentGlow:SetHeight(1)
-    R.windowAccentGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.14)
+    R.headerBand:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 2, -2)
+    R.headerBand:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -2, -2)
+    R.headerBand:SetHeight(50)
+    R.headerBand:SetColorTexture(UI.panelDeep.r, UI.panelDeep.g, UI.panelDeep.b, 0.9)
 
     R.headerHairline = R.frame:CreateTexture(nil, "BORDER")
-    R.headerHairline:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 14, -51)
-    R.headerHairline:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -14, -51)
+    R.headerHairline:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 2, -52)
+    R.headerHairline:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -2, -52)
     R.headerHairline:SetHeight(1)
-    R.headerHairline:SetColorTexture(1, 1, 1, 0.07)
-
-    R.headerBottomShade = R.frame:CreateTexture(nil, "BORDER")
-    R.headerBottomShade:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 12, -36)
-    R.headerBottomShade:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -12, -36)
-    R.headerBottomShade:SetHeight(14)
-    R.headerBottomShade:SetColorTexture(0, 0, 0, 0.12)
-
-    brandMark = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
-    brandMark:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 28, -14)
-    brandMark:SetSize(24, 24)
-    brandMark:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    brandMark:SetBackdropColor(UI.accent.r, UI.accent.g, UI.accent.b, 0.88)
-    brandMark:SetBackdropBorderColor(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.96)
-    brandMark.sheen = brandMark:CreateTexture(nil, "BORDER")
-    brandMark.sheen:SetPoint("TOPLEFT", brandMark, "TOPLEFT", 4, -3)
-    brandMark.sheen:SetPoint("TOPRIGHT", brandMark, "TOPRIGHT", -4, -3)
-    brandMark.sheen:SetHeight(9)
-    brandMark.sheen:SetColorTexture(1, 1, 1, 0.16)
-    brandMark.depth = brandMark:CreateTexture(nil, "BORDER")
-    brandMark.depth:SetPoint("BOTTOMLEFT", brandMark, "BOTTOMLEFT", 4, 4)
-    brandMark.depth:SetPoint("BOTTOMRIGHT", brandMark, "BOTTOMRIGHT", -4, 4)
-    brandMark.depth:SetHeight(6)
-    brandMark.depth:SetColorTexture(0, 0, 0, 0.18)
-    brandMark.dot = brandMark:CreateTexture(nil, "OVERLAY")
-    brandMark.dot:SetPoint("BOTTOMRIGHT", brandMark, "BOTTOMRIGHT", -4, 4)
-    brandMark.dot:SetSize(5, 5)
-    brandMark.dot:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.95)
-    brandMark.text = brandMark:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    brandMark.text:SetPoint("CENTER", 0, 0)
-    brandMark.text:SetText("IS")
-    brandMark.text:SetTextColor(1, 1, 1, 1)
+    R.headerHairline:SetColorTexture(UI.divider.r, UI.divider.g, UI.divider.b, UI.divider.a)
 
     R.titleText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    R.titleText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 60, -17)
-    R.titleText:SetText("ImgSender Studio")
+    R.titleText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 22, -17)
+    R.titleText:SetText("ImgSender")
     R.titleText:SetTextColor(UI.text.r, UI.text.g, UI.text.b, UI.text.a)
 
     R.subtitleText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    R.subtitleText:SetPoint("LEFT", R.titleText, "RIGHT", 12, -1)
-    R.subtitleText:SetText("composer + bridge")
+    R.subtitleText:SetPoint("LEFT", R.titleText, "RIGHT", 10, -1)
+    R.subtitleText:SetText("Build an image message and send it to your group")
     R.subtitleText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
-
-    accent = R.frame:CreateTexture(nil, "ARTWORK")
-    accent:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.9)
-    accent:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 60, -42)
-    accent:SetSize(58, 2)
-
-    accentWarm = R.frame:CreateTexture(nil, "ARTWORK")
-    accentWarm:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.9)
-    accentWarm:SetPoint("LEFT", accent, "RIGHT", 4, 0)
-    accentWarm:SetSize(44, 2)
-
-    accentCool = R.frame:CreateTexture(nil, "ARTWORK")
-    accentCool:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.86)
-    accentCool:SetPoint("LEFT", accentWarm, "RIGHT", 4, 0)
-    accentCool:SetSize(34, 2)
 
     inspectorChips = {}
 
-    R.closeButton = MakeButton(R.frame, "X", 24, 24)
+    R.closeButton = MakeButton(R.frame, "Close", 58, 24)
     StyleButton(R.closeButton, "quiet")
-    R.closeButton.normalBg = { r = 0.12, g = 0.04, b = 0.055, a = 0.92 }
-    R.closeButton.normalBorder = UI.danger
-    R.closeButton.hoverBg = { r = 0.24, g = 0.055, b = 0.075, a = 0.98 }
-    R.closeButton.hoverBorder = UI.accent2
-    R.closeButton:SetBackdropColor(R.closeButton.normalBg.r, R.closeButton.normalBg.g, R.closeButton.normalBg.b, R.closeButton.normalBg.a)
-    R.closeButton:SetBackdropBorderColor(R.closeButton.normalBorder.r, R.closeButton.normalBorder.g, R.closeButton.normalBorder.b, 0.9)
-    AddTooltip(R.closeButton, "Close", "Hide ImgSender Studio.")
-    R.closeButton:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -18, -16)
+    AddTooltip(R.closeButton, "Close", "Hide the ImgSender window. Reopen it with /img.")
+    R.closeButton:SetPoint("TOPRIGHT", R.frame, "TOPRIGHT", -20, -16)
     R.closeButton:SetScript("OnClick", function()
         R.frame:Hide()
     end)
 
-    R.deliverySection = MakeSection(R.frame, "Delivery", 18, -60, 824, 98, ">")
-    R.imageSection = MakeSection(R.frame, "Image", 18, -174, 824, 184, "I")
-    R.previewSection = MakeSection(R.frame, "Preview", 18, -374, 824, 130, "P")
-    R.messageSection = MakeSection(R.frame, "Message", 18, -520, 824, 92, "M")
-    R.pickerSection = MakeSection(R.frame, "Icon Picker", 18, -628, 824, 272, "#")
-    if R.pickerSection.softShadow then
-        R.pickerSection.softShadow:SetColorTexture(0, 0, 0, 0)
-    end
-    if R.pickerSection.innerShade then
-        R.pickerSection.innerShade:SetColorTexture(0, 0, 0, 0)
-    end
+    R.deliverySection = MakeSection(R.frame, "Send to", 18, -60, 824, 98)
+    R.imageSection = MakeSection(R.frame, "Image", 18, -174, 824, 184)
+    R.previewSection = MakeSection(R.frame, "Preview", 18, -374, 824, 130)
+    R.messageSection = MakeSection(R.frame, "Message", 18, -520, 824, 92)
+    R.pickerSection = MakeSection(R.frame, "Icons", 18, -628, 824, 216)
 
-    MakeLabel(R.frame, "Channel", 60, -88)
+    MakeLabel(R.frame, "Channel", 34, -88)
     R.channelDropdown = CreateChannelDropdown(R.frame)
-    R.channelDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 60, -106)
+    R.channelDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -106)
+    AddTooltip(R.channelDropdown, "Channel", "Which chat channel the message travels through.")
 
-    MakeLabel(R.frame, "PoC Type", 300, -88)
+    MakeLabel(R.frame, "Addon", 224, -88)
     R.pocTypeDropdown = CreatePocTypeDropdown(R.frame)
-    R.pocTypeDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 300, -106)
+    R.pocTypeDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 224, -106)
+    AddTooltip(R.pocTypeDropdown, "Receiving addon", "Which addon's message format to use, so the receiver renders the image.")
 
-    R.customSenderButton = MakeButton(R.frame, "Manage", 68, 22)
+    R.customSenderButton = MakeButton(R.frame, "Custom...", 76, 26)
     StyleButton(R.customSenderButton, "quiet")
-    AddTooltip(R.customSenderButton, "Custom senders", "Create a prefix and message template using {{image}}.")
-    R.customSenderButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 432, -136)
+    AddTooltip(R.customSenderButton, "Custom senders", "Add your own addon prefix and message template using {{image}}.")
+    R.customSenderButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 436, -106)
     R.customSenderButton:SetScript("OnClick", function()
         ToggleCustomSenderManager()
     end)
+
+    R.deliverySummaryText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.deliverySummaryText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -140)
+    R.deliverySummaryText:SetWidth(500)
+    R.deliverySummaryText:SetJustifyH("LEFT")
+    R.deliverySummaryText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
 
     R.targetLabel = MakeLabel(R.frame, "Target", 548, -88)
     R.targetBox = MakeEditBox(R.frame, 170, 26, "player or channel")
@@ -7215,24 +6213,23 @@ function CreateUI()
         RefreshPreview()
     end)
 
-    R.useTargetButton = MakeButton(R.frame, "Target", 78, 26)
+    R.useTargetButton = MakeButton(R.frame, "Use Target", 78, 26)
     StyleButton(R.useTargetButton, "quiet")
-    AddButtonGlyph(R.useTargetButton, "T", UI.accent3)
     AddTooltip(R.useTargetButton, "No current target", "Target a player before using this button.")
     R.useTargetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 730, -106)
     R.useTargetButton:SetScript("OnClick", SetTargetToCurrentTarget)
 
-    R.iconPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -216, 802, 38, UI.accent)
-    R.geometryPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -276, 520, 38, UI.accent3)
-    R.colorPropertyCapsule = MakeToolbarCapsule(R.frame, 560, -276, 270, 38, UI.accent2)
-    R.stylePropertyCapsule = MakeToolbarCapsule(R.frame, 28, -316, 802, 34, UI.accent3)
+    R.iconPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -216, 802, 38)
+    R.geometryPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -276, 632, 38)
+    R.colorPropertyCapsule = MakeToolbarCapsule(R.frame, 668, -276, 162, 38)
+    R.stylePropertyCapsule = MakeToolbarCapsule(R.frame, 28, -316, 802, 34)
 
     MakeLabel(R.frame, "Icon", 34, -206)
-    R.iconBox = MakeEditBox(R.frame, 520, 26, "texture path or file ID")
+    R.iconBox = MakeEditBox(R.frame, 520, 26, "Pick an icon below, or paste a texture path or file ID")
     R.iconBox.ownerSection = R.imageSection
     R.iconBox.validationKind = "icon"
     R.iconBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -222)
-    AddTooltip(R.iconBox, "Icon", "Texture path or FileData ID.")
+    AddTooltip(R.iconBox, "Icon", "The texture to send. Pick one from the Icons grid below, or paste a texture path or file ID.")
     R.iconBox:SetScript("OnEnterPressed", function(self)
         RefreshAssetPropertiesFromBoxes()
         self:ClearFocus()
@@ -7240,9 +6237,9 @@ function CreateUI()
     end)
     R.iconBox:SetScript("OnEditFocusLost", RefreshAssetPropertiesFromBoxes)
 
-    R.applyAssetButton = MakeButton(R.frame, "Set", 84, 26)
-    StyleButton(R.applyAssetButton, "primary")
-    AddButtonGlyph(R.applyAssetButton, "A", UI.accent2)
+    R.applyAssetButton = MakeButton(R.frame, "Apply", 84, 26)
+    StyleButton(R.applyAssetButton, "quiet")
+    AddTooltip(R.applyAssetButton, "Apply changes", "Save the current settings to the selected image.")
     R.applyAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 564, -222)
     R.applyAssetButton:SetScript("OnClick", function()
         if ApplyMessageAsset() then
@@ -7252,10 +6249,9 @@ function CreateUI()
         end
     end)
 
-    R.addAssetButton = MakeButton(R.frame, "Add", 82, 26)
+    R.addAssetButton = MakeButton(R.frame, "Add Image", 82, 26)
     StyleButton(R.addAssetButton, "primary")
-    AddButtonGlyph(R.addAssetButton, "+", UI.success)
-    AddTooltip(R.addAssetButton, "Add image", "Append the current configured image to the message.")
+    AddTooltip(R.addAssetButton, "Add image", "Add the image you have set up to the message. Up to " .. MAX_MESSAGE_IMAGES .. " images per message.")
     R.addAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 656, -222)
     R.addAssetButton:SetScript("OnClick", function()
         if AddMessageAsset() then
@@ -7265,7 +6261,6 @@ function CreateUI()
 
     R.clearButton = MakeButton(R.frame, "Clear", 82, 26)
     StyleButton(R.clearButton, "quiet")
-    AddButtonGlyph(R.clearButton, "X", UI.danger)
     AddTooltip(R.clearButton, "Clear unavailable", "Add an image before clearing the message.")
     R.clearButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 746, -222)
     R.clearButton:SetScript("OnClick", function()
@@ -7332,7 +6327,6 @@ function CreateUI()
 
     nudgeLeftButton = MakeButton(R.frame, "<", 24, 26)
     StyleButton(nudgeLeftButton, "quiet")
-    AddNudgeButtonMark(nudgeLeftButton, UI.accent3)
     AddTooltip(nudgeLeftButton, "Nudge left", "Move the image 1 pixel left.")
     nudgeLeftButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 254, -282)
     nudgeLeftButton:SetScript("OnClick", function()
@@ -7342,7 +6336,6 @@ function CreateUI()
 
     nudgeRightButton = MakeButton(R.frame, ">", 24, 26)
     StyleButton(nudgeRightButton, "quiet")
-    AddNudgeButtonMark(nudgeRightButton, UI.accent3)
     AddTooltip(nudgeRightButton, "Nudge right", "Move the image 1 pixel right.")
     nudgeRightButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 284, -282)
     nudgeRightButton:SetScript("OnClick", function()
@@ -7369,7 +6362,6 @@ function CreateUI()
 
     nudgeUpButton = MakeButton(R.frame, "^", 24, 26)
     StyleButton(nudgeUpButton, "quiet")
-    AddNudgeButtonMark(nudgeUpButton, UI.accent3)
     AddTooltip(nudgeUpButton, "Nudge up", "Move the image 1 pixel up.")
     nudgeUpButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 376, -282)
     nudgeUpButton:SetScript("OnClick", function()
@@ -7379,7 +6371,6 @@ function CreateUI()
 
     nudgeDownButton = MakeButton(R.frame, "v", 24, 26)
     StyleButton(nudgeDownButton, "quiet")
-    AddNudgeButtonMark(nudgeDownButton, UI.accent3)
     AddTooltip(nudgeDownButton, "Nudge down", "Move the image 1 pixel down.")
     nudgeDownButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 406, -282)
     nudgeDownButton:SetScript("OnClick", function()
@@ -7389,7 +6380,6 @@ function CreateUI()
 
     centerOffsetButton = MakeButton(R.frame, "0", 24, 26)
     StyleButton(centerOffsetButton, "quiet")
-    AddNudgeButtonMark(centerOffsetButton, UI.accent2)
     AddTooltip(centerOffsetButton, "Center offset", "Reset X and Y offsets to 0.")
     centerOffsetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 436, -282)
     centerOffsetButton:SetScript("OnClick", ResetOffset)
@@ -7415,27 +6405,16 @@ function CreateUI()
     R.transformButtons = {}
     transformX = 548
     for _, transformSpec in ipairs({
-        { value = "normal", text = "N", width = 20, title = "Normal", body = "Use the image without flipping." },
-        { value = "flipH", text = "H", width = 20, title = "Flip horizontal", body = "Mirror the image left to right." },
-        { value = "flipV", text = "V", width = 20, title = "Flip vertical", body = "Mirror the image top to bottom." },
-        { value = "flip180", text = "180", width = 30, title = "Flip 180", body = "Mirror both horizontal and vertical crop coordinates." },
+        { value = "normal", text = "None", width = 34, title = "No flip", body = "Show the image the right way round." },
+        { value = "flipH", text = "H", width = 20, title = "Flip horizontally", body = "Mirror the image left to right." },
+        { value = "flipV", text = "V", width = 20, title = "Flip vertically", body = "Mirror the image top to bottom." },
+        { value = "flip180", text = "180", width = 26, title = "Rotate 180", body = "Mirror the image both ways, as if turned upside down." },
     }) do
         transformButton = MakeButton(R.frame, transformSpec.text, transformSpec.width, 26)
         StyleButton(transformButton, "quiet")
         transformButton.transformValue = transformSpec.value
         transformButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", transformX, -282)
         AddTooltip(transformButton, transformSpec.title, transformSpec.body)
-        transformButton.transformGlow = transformButton:CreateTexture(nil, "BORDER")
-        transformButton.transformGlow:SetPoint("TOPLEFT", transformButton, "TOPLEFT", 5, -4)
-        transformButton.transformGlow:SetPoint("BOTTOMRIGHT", transformButton, "BOTTOMRIGHT", -5, 4)
-        transformButton.transformGlow:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.08)
-        transformButton.transformGlow:Hide()
-        transformButton.transformLine = transformButton:CreateTexture(nil, "OVERLAY")
-        transformButton.transformLine:SetPoint("BOTTOMLEFT", transformButton, "BOTTOMLEFT", 5, 4)
-        transformButton.transformLine:SetPoint("BOTTOMRIGHT", transformButton, "BOTTOMRIGHT", -5, 4)
-        transformButton.transformLine:SetHeight(2)
-        transformButton.transformLine:SetColorTexture(UI.accent2.r, UI.accent2.g, UI.accent2.b, 0.96)
-        transformButton.transformLine:Hide()
         transformButton:SetScript("OnClick", function(self)
             SetAssetTransform(self.transformValue, "Transform")
         end)
@@ -7443,37 +6422,23 @@ function CreateUI()
         transformX = transformX + transformSpec.width + 4
     end
 
-    MakeLabel(R.frame, "Tint", 662, -266)
+    MakeLabel(R.frame, "Tint", 674, -266)
     R.tintSwatchFrame = CreateFrame("Button", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.tintSwatchFrame, R.frame, 40)
     R.tintSwatchFrame:SetSize(26, 26)
-    R.tintSwatchFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 662, -282)
+    R.tintSwatchFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 674, -282)
     R.tintSwatchFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    R.tintSwatchFrame:SetBackdropColor(0.025, 0.027, 0.035, 0.95)
+    R.tintSwatchFrame:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, UI.field.a)
     R.tintSwatchFrame:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     R.tintSwatchFrame:EnableMouse(true)
     R.tintSwatch = R.tintSwatchFrame:CreateTexture(nil, "ARTWORK")
-    R.tintSwatch:SetPoint("TOPLEFT", R.tintSwatchFrame, "TOPLEFT", 5, -5)
-    R.tintSwatch:SetPoint("BOTTOMRIGHT", R.tintSwatchFrame, "BOTTOMRIGHT", -5, 5)
-    R.tintSwatchGlow = R.tintSwatchFrame:CreateTexture(nil, "BORDER")
-    R.tintSwatchGlow:SetPoint("TOPLEFT", R.tintSwatchFrame, "TOPLEFT", 4, -4)
-    R.tintSwatchGlow:SetPoint("BOTTOMRIGHT", R.tintSwatchFrame, "BOTTOMRIGHT", -4, 4)
-    R.tintSwatchGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.08)
-    R.tintSwatchFrame.gloss = R.tintSwatchFrame:CreateTexture(nil, "OVERLAY")
-    R.tintSwatchFrame.gloss:SetPoint("TOPLEFT", R.tintSwatchFrame, "TOPLEFT", 5, -5)
-    R.tintSwatchFrame.gloss:SetPoint("RIGHT", R.tintSwatchFrame, "RIGHT", -5, 0)
-    R.tintSwatchFrame.gloss:SetHeight(8)
-    R.tintSwatchFrame.gloss:SetColorTexture(1, 1, 1, 0.15)
-    R.tintSwatchMeter = R.tintSwatchFrame:CreateTexture(nil, "OVERLAY")
-    R.tintSwatchMeter:SetPoint("BOTTOMLEFT", R.tintSwatchFrame, "BOTTOMLEFT", 6, 4)
-    R.tintSwatchMeter:SetPoint("BOTTOMRIGHT", R.tintSwatchFrame, "BOTTOMRIGHT", -6, 4)
-    R.tintSwatchMeter:SetHeight(2)
-    R.tintSwatchMeter:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.9)
+    R.tintSwatch:SetPoint("TOPLEFT", R.tintSwatchFrame, "TOPLEFT", 3, -3)
+    R.tintSwatch:SetPoint("BOTTOMRIGHT", R.tintSwatchFrame, "BOTTOMRIGHT", -3, 3)
     R.tintSwatchFrame:SetScript("OnEnter", function(self)
         self:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -7492,23 +6457,22 @@ function CreateUI()
         OpenTintColorPicker()
     end)
 
-    R.colorButton = MakeButton(R.frame, "Pick", 58, 26)
+    R.colorButton = MakeButton(R.frame, "Custom...", 74, 26)
     StyleButton(R.colorButton, "quiet")
-    AddButtonGlyph(R.colorButton, "C", UI.accent)
-    R.colorButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 696, -282)
+    AddTooltip(R.colorButton, "Custom tint", "Open the game colour picker to choose any tint.")
+    R.colorButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 706, -282)
     R.colorButton:SetScript("OnClick", OpenTintColorPicker)
 
-    R.resetAssetButton = MakeButton(R.frame, "Reset", 78, 26)
+    R.resetAssetButton = MakeButton(R.frame, "Reset Image", 84, 22)
     StyleButton(R.resetAssetButton, "quiet")
-    AddButtonGlyph(R.resetAssetButton, "R", UI.accent2)
-    AddTooltip(R.resetAssetButton, "Reset image", "Reset size, offset, zoom, transform, and tint for the selected image.")
-    R.resetAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 746, -282)
+    AddTooltip(R.resetAssetButton, "Reset image", "Put size, offset, zoom, flip, and tint back to their defaults.")
+    R.resetAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 746, -322)
     R.resetAssetButton:SetScript("OnClick", function()
         ResetAssetOptions()
         SetStatus("Options reset.", 0.35, 1, 0.35)
     end)
 
-    MakeLabel(R.frame, "Filters", 34, -326)
+    MakeLabel(R.frame, "Tint", 34, -326)
     filterButtons = {}
     for index, preset in ipairs(TINT_PRESETS) do
         filterButton = MakeSwatchButton(R.frame, preset, 24, 22)
@@ -7516,47 +6480,38 @@ function CreateUI()
         filterButtons[#filterButtons + 1] = filterButton
     end
 
-    R.filterStateTextBg = R.frame:CreateTexture(nil, "BORDER")
-    R.filterStateTextBg:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 286, -322)
-    R.filterStateTextBg:SetSize(78, 19)
-    R.filterStateTextBg:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.28)
-
     R.filterStateText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     R.filterStateText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 292, -326)
-    R.filterStateText:SetWidth(70)
+    R.filterStateText:SetWidth(90)
     R.filterStateText:SetJustifyH("LEFT")
 
-    quickZoom100Button = MakeButton(R.frame, "1x", 24, 22)
+    quickZoom100Button = MakeButton(R.frame, "100%", 38, 22)
     StyleButton(quickZoom100Button, "quiet")
     quickZoom100Button.presetZoom = 100
-    AddZoomPresetMark(quickZoom100Button, UI.accent)
-    AddTooltip(quickZoom100Button, "Zoom 1x", "Reset crop zoom to 100%.")
+    AddTooltip(quickZoom100Button, "Zoom 100%", "Show the whole icon, uncropped.")
     quickZoom100Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 430, -322)
     quickZoom100Button:SetScript("OnClick", function()
         SetZoomPreset(100)
     end)
     zoomPresetButtons[#zoomPresetButtons + 1] = quickZoom100Button
 
-    quickZoom200Button = MakeButton(R.frame, "2x", 24, 22)
+    quickZoom200Button = MakeButton(R.frame, "200%", 38, 22)
     StyleButton(quickZoom200Button, "quiet")
     quickZoom200Button.presetZoom = 200
-    AddZoomPresetMark(quickZoom200Button, UI.accent)
-    AddTooltip(quickZoom200Button, "Zoom 2x", "Set crop zoom to 200%.")
-    quickZoom200Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 460, -322)
+    AddTooltip(quickZoom200Button, "Zoom 200%", "Crop into the middle of the icon, trimming its border.")
+    quickZoom200Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 474, -322)
     quickZoom200Button:SetScript("OnClick", function()
         SetZoomPreset(200)
     end)
     zoomPresetButtons[#zoomPresetButtons + 1] = quickZoom200Button
 
-    quickFitButton = MakeButton(R.frame, "Fit", 28, 22)
+    quickFitButton = MakeButton(R.frame, "Fit to Chat", 74, 22)
     StyleButton(quickFitButton, "quiet")
-    AddTooltip(quickFitButton, "Fit image", "Set 64x64, center offsets, and reset zoom to 100%.")
-    quickFitButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 490, -322)
+    AddTooltip(quickFitButton, "Fit to chat", "Set a chat-friendly 64x64 at 100% zoom with no offset.")
+    quickFitButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 518, -322)
     quickFitButton:SetScript("OnClick", FitAssetToChat)
     nudgeButtons[#nudgeButtons + 1] = quickFitButton
 
-    R.canvasLabel = MakeLabel(R.frame, "Live Asset", 34, -412)
-    R.canvasLabel:Hide()
     R.canvasFrame = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.canvasFrame, R.frame, 35)
     R.canvasFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -430)
@@ -7568,7 +6523,7 @@ function CreateUI()
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    R.canvasFrame:SetBackdropColor(0.018, 0.019, 0.025, 0.92)
+    R.canvasFrame:SetBackdropColor(UI.field.r, UI.field.g, UI.field.b, 0.92)
     R.canvasFrame:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     R.canvasFrame:EnableMouse(true)
     AddTooltip(R.canvasFrame, "Live asset", "Drag to reposition offsets.")
@@ -7703,26 +6658,23 @@ function CreateUI()
     R.canvasOffsetText:SetJustifyH("LEFT")
     R.canvasFrame:Hide()
 
-    R.previewLabel = MakeLabel(R.frame, "Icons", 34, -412)
-    R.previewLabel:Hide()
     R.previewFrame = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.previewFrame, R.frame, 5)
     R.previewFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -430)
     R.previewFrame:SetSize(792, 72)
-    AddSoftShadow(R.previewFrame, 3, 0.18)
     R.previewFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
         edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
-    R.previewFrame:SetBackdropColor(0, 0, 0, 0.68)
-    R.previewFrame:SetBackdropBorderColor(0.16, 0.18, 0.22, 0.95)
+    R.previewFrame:SetBackdropColor(0, 0, 0, 0.55)
+    R.previewFrame:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     R.previewFrame:EnableMouse(true)
     if R.previewFrame.EnableMouseWheel then
         R.previewFrame:EnableMouseWheel(true)
     end
-    AddTooltip(R.previewFrame, "Icon preview", "Click a rendered icon to edit it. Drag to reposition it. Mouse wheel adjusts selected zoom.")
+    AddTooltip(R.previewFrame, "Preview", "This is how the message will look in chat. Click an icon to edit it, drag to move it, scroll to zoom.")
     R.previewFrame:SetScript("OnMouseDown", function(_, button)
         if button == "LeftButton" then
             StartPreviewDrag()
@@ -7736,56 +6688,21 @@ function CreateUI()
     end)
     R.previewFrame:SetScript("OnMouseWheel", HandlePreviewMouseWheel)
 
-    R.previewTopSheen = R.previewFrame:CreateTexture(nil, "BORDER")
-    R.previewTopSheen:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 8, -6)
-    R.previewTopSheen:SetPoint("TOPRIGHT", R.previewFrame, "TOPRIGHT", -8, -6)
-    R.previewTopSheen:SetHeight(18)
-    R.previewTopSheen:SetColorTexture(1, 1, 1, 0)
-
-    R.previewFrame.leftRail = R.previewFrame:CreateTexture(nil, "ARTWORK")
-    R.previewFrame.leftRail:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 5, -7)
-    R.previewFrame.leftRail:SetPoint("BOTTOMLEFT", R.previewFrame, "BOTTOMLEFT", 5, 7)
-    R.previewFrame.leftRail:SetWidth(2)
-    R.previewFrame.leftRail:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.5)
-    R.previewFrame.leftRail:Hide()
-
-    R.previewFrame.topSheen = R.previewFrame:CreateTexture(nil, "ARTWORK")
-    R.previewFrame.topSheen:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 8, -5)
-    R.previewFrame.topSheen:SetPoint("TOPRIGHT", R.previewFrame, "TOPRIGHT", -8, -5)
-    R.previewFrame.topSheen:SetHeight(1)
-    R.previewFrame.topSheen:SetColorTexture(1, 1, 1, 0)
-
-    R.previewBubbleBg = R.previewFrame:CreateTexture(nil, "BORDER")
-    R.previewBubbleBg:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 12, -25)
-    R.previewBubbleBg:SetPoint("BOTTOMRIGHT", R.previewFrame, "BOTTOMRIGHT", -12, 8)
-    R.previewBubbleBg:SetColorTexture(0, 0, 0, 0)
-
-    R.previewBubbleTail = R.previewFrame:CreateTexture(nil, "ARTWORK")
-    R.previewBubbleTail:SetPoint("BOTTOMLEFT", R.previewBubbleBg, "BOTTOMLEFT", 8, 0)
-    R.previewBubbleTail:SetSize(12, 2)
-    R.previewBubbleTail:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.36)
-
-    R.previewBottomGlow = R.previewFrame:CreateTexture(nil, "ARTWORK")
-    R.previewBottomGlow:SetPoint("BOTTOMLEFT", R.previewFrame, "BOTTOMLEFT", 14, 6)
-    R.previewBottomGlow:SetPoint("BOTTOMRIGHT", R.previewFrame, "BOTTOMRIGHT", -14, 6)
-    R.previewBottomGlow:SetHeight(1)
-    R.previewBottomGlow:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.2)
-
     R.previewRouteText = R.previewFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    R.previewRouteText:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 14, -7)
-    R.previewRouteText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -12, 0)
+    R.previewRouteText:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 14, -8)
+    R.previewRouteText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -14, 0)
     R.previewRouteText:SetJustifyH("LEFT")
     R.previewRouteText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, 0.92)
 
     R.previewRule = R.previewFrame:CreateTexture(nil, "ARTWORK")
-    R.previewRule:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 14, -22)
-    R.previewRule:SetPoint("TOPRIGHT", R.previewFrame, "TOPRIGHT", -12, -22)
+    R.previewRule:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 14, -24)
+    R.previewRule:SetPoint("TOPRIGHT", R.previewFrame, "TOPRIGHT", -14, -24)
     R.previewRule:SetHeight(1)
-    R.previewRule:SetColorTexture(UI.accent3.r, UI.accent3.g, UI.accent3.b, 0.24)
+    R.previewRule:SetColorTexture(UI.divider.r, UI.divider.g, UI.divider.b, UI.divider.a)
 
     R.previewText = R.previewFrame:CreateFontString(nil, "ARTWORK", "ChatFontNormal")
-    R.previewText:SetPoint("LEFT", R.previewFrame, "LEFT", 18, 0)
-    R.previewText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -18, 0)
+    R.previewText:SetPoint("LEFT", R.previewFrame, "LEFT", 18, -8)
+    R.previewText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -18, -8)
     R.previewText:SetJustifyH("LEFT")
     R.previewText:SetJustifyV("MIDDLE")
     if R.previewText.SetWordWrap then
@@ -7800,118 +6717,53 @@ function CreateUI()
     if R.previewRawText.SetWordWrap then
         R.previewRawText:SetWordWrap(false)
     end
-    R.previewRouteText:Hide()
-    R.previewRule:Hide()
     R.previewRawText:Hide()
-    R.previewBubbleTail:Hide()
-    R.previewBottomGlow:Hide()
 
     CreateAssetSlots(R.frame)
 
-    R.messageActionsCapsule = MakeToolbarCapsule(R.frame, 238, -548, 272, 48, UI.accent)
+    R.slotHintText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.slotHintText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 200, -574)
+    R.slotHintText:SetWidth(240)
+    R.slotHintText:SetJustifyH("LEFT")
+    R.slotHintText:SetText("Click a slot above to edit that image.")
+    R.slotHintText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, 0.85)
 
-    MakeLabel(R.frame, "Actions", 248, -556)
     R.duplicateLayerButton = MakeButton(R.frame, "Duplicate", 96, 24)
     RaiseFrameAboveChrome(R.duplicateLayerButton, R.frame, 70)
     StyleButton(R.duplicateLayerButton, "quiet")
-    AddTooltip(R.duplicateLayerButton, "Duplicate image", "Copy the selected image into the next slot.")
-    R.duplicateLayerButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 248, -572)
+    AddTooltip(R.duplicateLayerButton, "Duplicate image", "Copy the selected image into the next free slot.")
+    R.duplicateLayerButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 470, -572)
     R.duplicateLayerButton:SetScript("OnClick", DuplicateSelectedAsset)
 
     R.deleteLayerButton = MakeButton(R.frame, "Remove", 82, 24)
     RaiseFrameAboveChrome(R.deleteLayerButton, R.frame, 70)
     StyleButton(R.deleteLayerButton, "quiet")
-    AddTooltip(R.deleteLayerButton, "Remove image", "Remove the selected image from the message.")
+    AddTooltip(R.deleteLayerButton, "Remove image", "Take the selected image out of the message.")
     R.deleteLayerButton:SetPoint("LEFT", R.duplicateLayerButton, "RIGHT", 10, 0)
     R.deleteLayerButton:SetScript("OnClick", DeleteSelectedAsset)
 
     R.savedMessageDropdown = CreateSavedMessageDropdown(R.frame)
-    R.savedMessageDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 728, -572)
+    R.savedMessageDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 700, -572)
     R.savedManagerPanel = CreateSavedManagerPanel(R.frame)
     R.customSenderPanel = CreateCustomSenderPanel(R.frame)
 
-    R.pickerToolbarCapsule = MakeToolbarCapsule(R.frame, 28, -662, 802, 34, UI.accent3)
-    R.pickerToolbarCapsule:SetBackdropColor(0.018, 0.02, 0.028, 0.54)
-    R.pickerToolbarCapsule:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.42)
-    AddSoftShadow(R.pickerToolbarCapsule, 3, 0.12)
-    R.pickerToolbarDivider = R.pickerToolbarCapsule:CreateTexture(nil, "ARTWORK")
-    R.pickerToolbarDivider:SetPoint("TOPLEFT", R.pickerToolbarCapsule, "TOPLEFT", 424, -7)
-    R.pickerToolbarDivider:SetSize(1, 20)
-    R.pickerToolbarDivider:SetColorTexture(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.34)
-
+    -- Icons toolbar: category tabs on the left, save/remove and paging on the right.
     R.pickerControls = {}
-    R.pickerLibraryLabel = MakeLabel(R.frame, "Groups", 34, -674)
-    R.pickerControls[#R.pickerControls + 1] = R.pickerLibraryLabel
-    saveIconButton = MakeButton(R.frame, "Pin", 58, 22)
-    StyleButton(saveIconButton, "quiet")
-    AddButtonGlyph(saveIconButton, "S", UI.success)
-    AddTooltip(saveIconButton, "Save icon", "Pin the current icon to the front of the picker.")
-    saveIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 98, -668)
-    saveIconButton:SetScript("OnClick", AddCustomIcon)
-    R.pickerControls[#R.pickerControls + 1] = saveIconButton
-
-    removeIconButton = MakeButton(R.frame, "Unpin", 82, 22)
-    StyleButton(removeIconButton, "quiet")
-    AddButtonGlyph(removeIconButton, "X", UI.danger)
-    AddTooltip(removeIconButton, "Remove icon", "Remove the current icon from your saved picker icons.")
-    removeIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 164, -668)
-    removeIconButton:SetScript("OnClick", RemoveCustomIcon)
-    R.pickerControls[#R.pickerControls + 1] = removeIconButton
-
     pickerModeButtons = {}
 
-    R.pickerModeSegment = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
-    RaiseFrameAboveChrome(R.pickerModeSegment, R.frame, 10)
-    R.pickerModeSegment:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 438, -666)
-    R.pickerModeSegment:SetSize(392, 26)
-    R.pickerModeSegment:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 },
-    })
-    R.pickerModeSegment:SetBackdropColor(0.018, 0.02, 0.028, 0.72)
-    R.pickerModeSegment:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, 0.55)
-    R.pickerModeSegmentSheen = R.pickerModeSegment:CreateTexture(nil, "BORDER")
-    R.pickerModeSegmentSheen:SetPoint("TOPLEFT", R.pickerModeSegment, "TOPLEFT", 8, -4)
-    R.pickerModeSegmentSheen:SetPoint("TOPRIGHT", R.pickerModeSegment, "TOPRIGHT", -8, -4)
-    R.pickerModeSegmentSheen:SetHeight(7)
-    R.pickerModeSegmentSheen:SetColorTexture(1, 1, 1, 0.035)
-    R.pickerModeSegmentShade = R.pickerModeSegment:CreateTexture(nil, "BORDER")
-    R.pickerModeSegmentShade:SetPoint("BOTTOMLEFT", R.pickerModeSegment, "BOTTOMLEFT", 8, 4)
-    R.pickerModeSegmentShade:SetPoint("BOTTOMRIGHT", R.pickerModeSegment, "BOTTOMRIGHT", -8, 4)
-    R.pickerModeSegmentShade:SetHeight(8)
-    R.pickerModeSegmentShade:SetColorTexture(0, 0, 0, 0.16)
-    R.pickerControls[#R.pickerControls + 1] = R.pickerModeSegment
-
-    function AddPickerModeLine(button)
-        button.modeGlow = button:CreateTexture(nil, "BORDER")
-        button.modeGlow:SetPoint("TOPLEFT", button, "TOPLEFT", 5, -4)
-        button.modeGlow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 4)
-        button.modeGlow:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.05)
-        button.modeGlow:Hide()
-        button.modeLine = button:CreateTexture(nil, "OVERLAY")
-        button.modeLine:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 8, 4)
-        button.modeLine:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -8, 4)
-        button.modeLine:SetHeight(2)
-        button.modeLine:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.96)
-        button.modeLine:Hide()
-    end
-
     pickerModeButtonSpecs = {
-        { mode = "all", text = "All", x = 444, w = 42, title = "All icons", body = "Show pinned icons and every curated group." },
-        { mode = "classes", text = "Classes", x = 490, w = 66, title = "Class icons", body = "Show class representative icons." },
-        { mode = "markers", text = "Markers", x = 560, w = 66, title = "Marker icons", body = "Show raid target markers." },
-        { mode = "shapes", text = "Shapes", x = 630, w = 60, title = "Shape icons", body = "Show simple glyphs, rings, runes, coins, and other shape-like icons." },
-        { mode = "animals", text = "Animals", x = 694, w = 70, title = "Animal icons", body = "Show pets, beasts, mounts, and cute animal icons." },
-        { mode = "other", text = "Other", x = 768, w = 56, title = "Other icons", body = "Show pinned icons and miscellaneous curated icons." },
+        { mode = "all", text = "All", x = 34, w = 44, title = "All icons", body = "Show your saved icons plus every group." },
+        { mode = "classes", text = "Classes", x = 82, w = 66, title = "Class icons", body = "Class and specialisation icons." },
+        { mode = "markers", text = "Markers", x = 152, w = 66, title = "Marker icons", body = "Raid target markers such as skull and star." },
+        { mode = "shapes", text = "Shapes", x = 222, w = 62, title = "Shape icons", body = "Simple glyphs, rings, runes, and coins." },
+        { mode = "animals", text = "Animals", x = 288, w = 68, title = "Animal icons", body = "Pets, beasts, mounts, and other animals." },
+        { mode = "other", text = "Other", x = 360, w = 56, title = "Other icons", body = "Your saved icons plus everything else." },
     }
     for _, modeSpec in ipairs(pickerModeButtonSpecs) do
-        modeButton = MakeButton(R.frame, modeSpec.text, modeSpec.w, 22)
+        modeButton = MakeButton(R.frame, modeSpec.text, modeSpec.w, 24)
         StyleButton(modeButton, "quiet")
         AddTooltip(modeButton, modeSpec.title, modeSpec.body)
-        modeButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", modeSpec.x, -668)
-        AddPickerModeLine(modeButton)
+        modeButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", modeSpec.x, -666)
         modeButton:SetScript("OnClick", function(self)
             SetPickerMode(self.pickerMode)
         end)
@@ -7920,12 +6772,26 @@ function CreateUI()
         R.pickerControls[#R.pickerControls + 1] = modeButton
     end
 
+    saveIconButton = MakeButton(R.frame, "Save Icon", 76, 24)
+    StyleButton(saveIconButton, "quiet")
+    AddTooltip(saveIconButton, "Save icon", "Keep the current icon at the front of the grid so it is easy to find again.")
+    saveIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 448, -666)
+    saveIconButton:SetScript("OnClick", AddCustomIcon)
+    R.pickerControls[#R.pickerControls + 1] = saveIconButton
+
+    removeIconButton = MakeButton(R.frame, "Forget Icon", 84, 24)
+    StyleButton(removeIconButton, "quiet")
+    AddTooltip(removeIconButton, "Forget icon", "Remove the current icon from your saved icons.")
+    removeIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 530, -666)
+    removeIconButton:SetScript("OnClick", RemoveCustomIcon)
+    R.pickerControls[#R.pickerControls + 1] = removeIconButton
+
     CreateResultGrid(R.frame)
 
-    R.previousPageButton = MakeButton(R.frame, "<", 30, 22)
+    R.previousPageButton = MakeButton(R.frame, "<", 30, 24)
     StyleButton(R.previousPageButton, "quiet")
-    AddTooltip(R.previousPageButton, "Previous page", "Show the previous page of icon results.")
-    R.previousPageButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 256, -668)
+    AddTooltip(R.previousPageButton, "Previous page", "Show the previous page of icons.")
+    R.previousPageButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 700, -666)
     R.previousPageButton:SetScript("OnClick", function()
         if searchPage > 1 then
             searchPage = searchPage - 1
@@ -7934,17 +6800,17 @@ function CreateUI()
     end)
     R.pickerControls[#R.pickerControls + 1] = R.previousPageButton
 
-    R.searchPageChip = MakeInfoChip(R.frame, 50, 22)
-    R.searchPageChip:SetPoint("LEFT", R.previousPageButton, "RIGHT", 8, 0)
-    AddTooltip(R.searchPageChip, "Picker page", "Current icon result page.")
+    R.searchPageChip = MakeInfoChip(R.frame, 56, 24)
+    R.searchPageChip:SetPoint("LEFT", R.previousPageButton, "RIGHT", 6, 0)
+    AddTooltip(R.searchPageChip, "Page", "Which page of icons you are on.")
     R.searchPageText = R.searchPageChip.text
     R.searchPageText:SetJustifyH("CENTER")
     R.pickerControls[#R.pickerControls + 1] = R.searchPageChip
 
-    R.nextPageButton = MakeButton(R.frame, ">", 30, 22)
+    R.nextPageButton = MakeButton(R.frame, ">", 30, 24)
     StyleButton(R.nextPageButton, "quiet")
-    AddTooltip(R.nextPageButton, "Next page", "Show the next page of icon results.")
-    R.nextPageButton:SetPoint("LEFT", R.searchPageChip, "RIGHT", 8, 0)
+    AddTooltip(R.nextPageButton, "Next page", "Show the next page of icons.")
+    R.nextPageButton:SetPoint("LEFT", R.searchPageChip, "RIGHT", 6, 0)
     R.nextPageButton:SetScript("OnClick", function()
         maxPage = math.max(1, math.ceil(#searchResults / #resultButtons))
         if searchPage < maxPage then
@@ -7954,10 +6820,25 @@ function CreateUI()
     end)
     R.pickerControls[#R.pickerControls + 1] = R.nextPageButton
 
-    R.sendButton = MakeButton(R.frame, "Send", 78, 24)
+    -- Footer: what just happened on the left, the one primary action on the right.
+    R.footerRule = R.frame:CreateTexture(nil, "ARTWORK")
+    R.footerRule:SetPoint("BOTTOMLEFT", R.frame, "BOTTOMLEFT", 18, 52)
+    R.footerRule:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -18, 52)
+    R.footerRule:SetHeight(1)
+    R.footerRule:SetColorTexture(UI.divider.r, UI.divider.g, UI.divider.b, UI.divider.a)
+
+    R.statusText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.statusText:SetPoint("BOTTOMLEFT", R.frame, "BOTTOMLEFT", 22, 26)
+    R.statusText:SetWidth(560)
+    R.statusText:SetJustifyH("LEFT")
+    R.statusText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
+
+    R.payloadHudChip = MakeInfoChip(R.frame, 108, 24)
+    R.payloadHudChip:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -128, 20)
+
+    R.sendButton = MakeButton(R.frame, "Send", 96, 28)
     StyleButton(R.sendButton, "primary")
-    AddButtonGlyph(R.sendButton, ">", UI.success)
-    R.sendButton:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -28, 22)
+    R.sendButton:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -22, 18)
     R.sendButton:SetScript("OnClick", SendMessage)
     R.sendButton:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -7969,6 +6850,7 @@ function CreateUI()
         GameTooltip:Hide()
     end)
 
+    SetStatus("Ready. Pick an icon, then Add Image and Send.", 0.35, 1, 0.35)
     RefreshDropdown()
     RefreshPocTypeDropdown()
     RefreshPreview()
