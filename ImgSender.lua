@@ -2,7 +2,6 @@ local ADDON_NAME = ...
 local PREFIX = "EXRTADD"
 local MAX_MESSAGE_IMAGES = 3
 local MAX_CUSTOM_ICONS = 48
-local MAX_EDITOR_HISTORY = 40
 
 local VALID_CHANNELS = {
     "PARTY",
@@ -57,19 +56,23 @@ local ICON_LIBRARY = {
     { name = "Diamond", path = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_3", group = "markers" },
     { name = "Circle", path = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_2", group = "markers" },
     { name = "Star", path = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1", group = "markers" },
+    -- The thirteen class icons, then the specialisations. These are the
+    -- client's own ClassIcon_* textures: six of them used to be an ability icon
+    -- that merely reminded somebody of the class, so the Classes tab showed a
+    -- cat for druid, Bloodlust for shaman, and Stealth for rogue.
     { name = "Class Warrior", path = 626008, group = "classes" },
     { name = "Class Paladin", path = 626003, group = "classes" },
     { name = "Class Hunter", path = 626000, group = "classes" },
-    { name = "Class Rogue", path = "Interface\\Icons\\Ability_Stealth", group = "classes" },
+    { name = "Class Rogue", path = 626005, group = "classes" },
     { name = "Class Priest", path = 626004, group = "classes" },
-    { name = "Class Death Knight", path = 135773, group = "classes" },
-    { name = "Class Shaman", path = 136012, group = "classes" },
+    { name = "Class Death Knight", path = 625998, group = "classes" },
+    { name = "Class Shaman", path = 626006, group = "classes" },
     { name = "Class Mage", path = 626001, group = "classes" },
     { name = "Class Warlock", path = 626007, group = "classes" },
-    { name = "Class Monk", path = 608951, group = "classes" },
-    { name = "Class Druid", path = 132115, group = "classes" },
+    { name = "Class Monk", path = 626002, group = "classes" },
+    { name = "Class Druid", path = 625999, group = "classes" },
     { name = "Class Demon Hunter", path = 1260827, group = "classes" },
-    { name = "Class Evoker", path = 4622478, group = "classes" },
+    { name = "Class Evoker", path = 4574311, group = "classes" },
     { name = "Spec Warrior Arms", path = "Interface\\Icons\\Ability_Warrior_SavageBlow", group = "classes" },
     { name = "Spec Warrior Fury", path = "Interface\\Icons\\Ability_Warrior_InnerRage", group = "classes" },
     { name = "Spec Warrior Protection", path = "Interface\\Icons\\Ability_Warrior_DefensiveStance", group = "classes" },
@@ -109,28 +112,65 @@ local ICON_LIBRARY = {
     { name = "Spec Evoker Devastation", path = "Interface\\Icons\\Ability_Evoker_DeepBreath", group = "classes" },
     { name = "Spec Evoker Preservation", path = "Interface\\Icons\\Ability_Evoker_Rewind", group = "classes" },
     { name = "Spec Evoker Augmentation", path = "Interface\\Icons\\Ability_Evoker_EbonMight", group = "classes" },
-    { name = "Shape Question Mark", path = 134400, group = "shapes" },
-    { name = "Shape Rune", path = 252269, group = "shapes" },
-    { name = "Shape Coin", path = 133785, group = "shapes" },
-    { name = "Shape Ring", path = 133346, group = "shapes" },
-    { name = "Shape Amulet", path = 133279, group = "shapes" },
-    { name = "Shape Necklace", path = 133309, group = "shapes" },
-    { name = "Shape Glyph", path = 5926319, group = "shapes" },
-    { name = "Shape Void Core", path = 7658125, group = "shapes" },
-    { name = "Animal Baby Pig", path = 1721029, group = "animals" },
-    { name = "Animal Pig", path = 1721030, group = "animals" },
-    { name = "Animal Ashmaw Cub", path = "Interface\\Icons\\inv_misc_bearcubbrown", group = "animals" },
-    { name = "Animal Bear", path = 298586, group = "animals" },
-    { name = "Animal Cat", path = 132115, group = "animals" },
-    { name = "Animal Raptor", path = 132193, group = "animals" },
-    { name = "Animal Owl", path = 132192, group = "animals" },
-    { name = "Animal Rabbit", path = 2399278, group = "animals" },
-    { name = "Animal Raccoon", path = 646059, group = "animals" },
-    { name = "Animal Beast", path = 590337, group = "animals" },
-    { name = "Animal Maggot", path = 648918, group = "animals" },
-    { name = "Animal Fish", path = 133890, group = "animals" },
-    { name = "Animal Eagle", path = 7651623, group = "animals" },
-    { name = "Animal Mana Wyrm", path = 7301942, group = "animals" },
+    { name = "Question Mark", path = 134400 },
+    { name = "Rune", path = 252269 },
+    { name = "Coin", path = 133785 },
+    { name = "Ring", path = 133346 },
+    { name = "Amulet", path = 133279 },
+    { name = "Necklace", path = 133309 },
+    { name = "Glyph", path = 5926319 },
+    { name = "Void Core", path = 7658125 },
+    -- Animals: the hunter pet families first, because thirty creatures drawn
+    -- for one purpose look like a set, and companions after them. Every file ID
+    -- here was read out of IconCatalog.lua rather than remembered.
+    { name = "Bat", path = 132182, group = "animals" },
+    { name = "Bear", path = 132183, group = "animals" },
+    { name = "Boar", path = 132184, group = "animals" },
+    { name = "Cat", path = 132185, group = "animals" },
+    { name = "Chimaera", path = 236190, group = "animals" },
+    { name = "Core Hound", path = 236191, group = "animals" },
+    { name = "Crab", path = 132186, group = "animals" },
+    { name = "Crocolisk", path = 132187, group = "animals" },
+    { name = "Devilsaur", path = 236192, group = "animals" },
+    { name = "Dragonhawk", path = 132188, group = "animals" },
+    { name = "Gorilla", path = 132189, group = "animals" },
+    { name = "Hyena", path = 132190, group = "animals" },
+    { name = "Moth", path = 236193, group = "animals" },
+    { name = "Nether Ray", path = 132191, group = "animals" },
+    { name = "Owl", path = 132192, group = "animals" },
+    { name = "Raptor", path = 132193, group = "animals" },
+    { name = "Ravager", path = 132194, group = "animals" },
+    { name = "Rhino", path = 236194, group = "animals" },
+    { name = "Scorpid", path = 132195, group = "animals" },
+    { name = "Silithid", path = 236195, group = "animals" },
+    { name = "Spider", path = 132196, group = "animals" },
+    { name = "Sporebat", path = 132197, group = "animals" },
+    { name = "Tallstrider", path = 132198, group = "animals" },
+    { name = "Turtle", path = 132199, group = "animals" },
+    { name = "Vulture", path = 132200, group = "animals" },
+    { name = "Warp Stalker", path = 132201, group = "animals" },
+    { name = "Wasp", path = 236196, group = "animals" },
+    { name = "Wind Serpent", path = 132202, group = "animals" },
+    { name = "Wolf", path = 132203, group = "animals" },
+    { name = "Worm", path = 236197, group = "animals" },
+    { name = "Bear Cub", path = 446127, group = "animals" },
+    { name = "Butterfly", path = 2029341, group = "animals" },
+    { name = "Deer Fawn", path = 1383844, group = "animals" },
+    { name = "Eagle", path = 7651623, group = "animals" },
+    { name = "Fish", path = 133890, group = "animals" },
+    { name = "Fox Kit", path = 3072467, group = "animals" },
+    { name = "Kitten", path = 656578, group = "animals" },
+    { name = "Maggot", path = 648918, group = "animals" },
+    { name = "Mana Wyrm", path = 7301942, group = "animals" },
+    { name = "Monkey", path = 877482, group = "animals" },
+    { name = "Mouse", path = 647701, group = "animals" },
+    { name = "Otter", path = 645906, group = "animals" },
+    { name = "Penguin", path = 655866, group = "animals" },
+    { name = "Pig", path = 1721030, group = "animals" },
+    { name = "Piglet", path = 1721029, group = "animals" },
+    { name = "Rabbit", path = 254857, group = "animals" },
+    { name = "Raccoon", path = 646059, group = "animals" },
+    { name = "Toad", path = 804969, group = "animals" },
     { name = "Raid Warning", path = "Interface\\Icons\\INV_Misc_Bell_01" },
     { name = "Bloodlust", path = "Interface\\Icons\\Spell_Nature_BloodLust" },
     { name = "Heroism", path = "Interface\\Icons\\Ability_Shaman_Heroism" },
@@ -173,176 +213,6 @@ local ICON_LIBRARY = {
     { name = "Revival", path = "Interface\\Icons\\Spell_Monk_Revival" },
     { name = "Touch of Karma", path = "Interface\\Icons\\Ability_Monk_TouchOfKarma" },
     { name = "Rewind", path = "Interface\\Icons\\Ability_Evoker_Rewind" },
-    { name = "Spell Shadow Soulleech 2", path = 136213 },
-    { name = "Baby Pig", path = 1721029 },
-    { name = "Achievement Character Bloodelf Female", path = 236439 },
-    { name = "Achievement Featsofstrength Gladiator 10", path = 236543 },
-    { name = "Inv Jewelry Necklace 22", path = 133309 },
-    { name = "Inv Trinket Progenitorraid 01 Orange", path = 3950360 },
-    { name = "Classicon Paladin", path = 626003 },
-    { name = "Classicon Warlock", path = 626007 },
-    { name = "Inv Jewelry Amulet 04", path = 133279 },
-    { name = "Inv Chest Leather Revendrethraid D 01 Mythic", path = 3564694 },
-    { name = "Inv Ability Skyriding Glyph", path = 5926319 },
-    { name = "Inv 12 Profession Inscriptions Darkmoondominions Hunt", path = 7549068 },
-    { name = "Pig", path = 1721030 },
-    { name = "Inv Holiday Hearthstonewinterveil", path = 2124576 },
-    { name = "Classicon Priest", path = 626004 },
-    { name = "Question Mark", path = 134400 },
-    { name = "Inv 12 Trinket Raid Dreamrift Gazeofthealnseer", path = 7636702 },
-    { name = "Inv Helm Armor Sunwalker D 01", path = 7644571 },
-    { name = "Inv Kaijugladiatormount Blue", path = 7388252 },
-    { name = "Inv Cape Special Sunwalkertotem D 01", path = 7636515 },
-    { name = "Spell Nature Bloodlust", path = 136012 },
-    { name = "Classicon Mage", path = 626001 },
-    { name = "Inv Jewelry Talisman 06", path = 133439 },
-    { name = "Inv Misc Book 11", path = 133743 },
-    { name = "Inv Cosmicvoid Debuff", path = 4914666 },
-    { name = "Inv Helm Armor Tatteredhood B 01", path = 6123441 },
-    { name = "Classicon Demonhunter Void", path = 7455385 },
-    { name = "Inv 12 Profession Cooking Tea Blue", path = 7548956 },
-    { name = "Inv Tabard Armor Silvermoonbloodelf B 01 Vereesa", path = 7639549 },
-    { name = "Inv Misc Cape 19", path = 133771 },
-    { name = "Inv Scroll 04", path = 134940 },
-    { name = "Inv Weapon Shortblade 37", path = 135672 },
-    { name = "Trade Engineering", path = 136243 },
-    { name = "Ability Mount Bigblizzardbear", path = 298586 },
-    { name = "UI Majorfaction Rocket", path = 7242384 },
-    { name = "Inv 12 Trinket Raid Darkwell Tank2 Phoenixegg", path = 7636699 },
-    { name = "Inv Boot Armor Worgen D 01", path = 3045107 },
-    { name = "Spell Deathknight Unholypresence", path = 135775 },
-    { name = "Ability Deathwing Bloodcorruption Earth", path = 538040 },
-    { name = "Classicon Warrior", path = 626008 },
-    { name = "Inv Pet Achievement Captureapetatlessthan5health", path = 651490 },
-    { name = "Inv Shield 05", path = 134951 },
-    { name = "Spell Fire Burnout", path = 135789 },
-    { name = "Spell Deathknight Summondeathcharger", path = 237534 },
-    { name = "Inv 10 Jewelcrafting Statue Color5", path = 4548930 },
-    { name = "Inv Firearm 2h Darkiron D 01 Red", path = 6699931 },
-    { name = "Inv Staff 2h Dungeonharronir C 01", path = 6936235 },
-    { name = "Inv 112 Raidtrinkets Blobofswirlingvoid Purple", path = 7137506 },
-    { name = "Inv Boot Mail Questbloodelf B 01", path = 7082301 },
-    { name = "Inv 12 Profession Alchemy Lightpotion Yellow", path = 7548911 },
-    { name = "Inv 12 DH Void Ability Voidreaper", path = 7554221 },
-    { name = "Inv Misc Enggizmos 18", path = 133876 },
-    { name = "Inv Misc Herb Talandrasrose", path = 134222 },
-    { name = "Inv Staff 18", path = 135155 },
-    { name = "Ability Paladin Sheathoflight", path = 236263 },
-    { name = "Inv Misc Enggizmos 27", path = 237290 },
-    { name = "Spell Holy Rune", path = 252269 },
-    { name = "Warlock Healthstone", path = 538745 },
-    { name = "Spell Impending Victory", path = 589768 },
-    { name = "Classicon Demonhunter", path = 1260827 },
-    { name = "Spell Priest Voidtendrils", path = 537022 },
-    { name = "Inv Pet Maggot", path = 648918 },
-    { name = "Inv Helm Plate Raiddeathknight S 01", path = 1529604 },
-    { name = "Ability Hunter Misdirection", path = 132180 },
-    { name = "Inv Misc Cape 04", path = 133756 },
-    { name = "Spell Frost Freezingbreath", path = 135840 },
-    { name = "Spell Nature Removecurse", path = 136082 },
-    { name = "Inv Cape Special Tanariswasteland C 01", path = 5345866 },
-    { name = "Inv Knife 1h Dungeonharronir C 02", path = 7065189 },
-    { name = "Inv 12 Trinket Raid Voidspire Int2 Locuswalkerslastribbon", path = 7636707 },
-    { name = "Inv Helm Cloth Raidpriest S 01", path = 1627661 },
-    { name = "Inv Argus Ring02", path = 1717150 },
-    { name = "Inv Shoulders Plate Warfrontsalliance B 01", path = 2001768 },
-    { name = "UI Profession Tailoring", path = 4620681 },
-    { name = "Ability Evoker Timedilation", path = 4622478 },
-    { name = "Inv Misc Coin 02", path = 133785 },
-    { name = "Inv Misc Enggizmos 15", path = 133873 },
-    { name = "Inv Misc Fish 04", path = 133890 },
-    { name = "Inv Weapon Hand 14", path = 135605 },
-    { name = "Spell Nature Swiftness", path = 136103 },
-    { name = "Inv Sword 140", path = 253202 },
-    { name = "Inv Misc Fish 85", path = 350868 },
-    { name = "Inv Polearm 2h Bwdraid D 01", path = 369280 },
-    { name = "Ability Mount Fireravengodmount", path = 526578 },
-    { name = "Ability Demonhunter Infernalstrike2", path = 1344651 },
-    { name = "Inv Glove Leather Questbloodelf B 01", path = 7287092 },
-    { name = "Inv Helm Plate Raidpaladinmidnight D 01", path = 7319583 },
-    { name = "Inv12 Ability Hunter Rupturingblow", path = 7439200 },
-    { name = "Inv12 Ability Warlock Eyeofguldan", path = 7439230 },
-    { name = "Inv Mace 2h Raidmidnight D 01", path = 7451506 },
-    { name = "Inv12 Apextalent Mage Firedup", path = 7514184 },
-    { name = "Inv 12 Profession Enchanting Manaoil Red", path = 7548987 },
-    { name = "Inv Chest Leather Raiddruidnerubian D 01", path = 5771891 },
-    { name = "Inv Ability Priest Mindgames", path = 6035316 },
-    { name = "Inv Chest Armor Kultirasnpccivilian C 01", path = 6892594 },
-    { name = "Inv Plate Questbloodelf B 01 Bracer", path = 7195194 },
-    { name = "Inv Achievement Raid Voidspire", path = 7490911 },
-    { name = "Inv Gianteagle2sunwalkermount Gold", path = 7651623 },
-    { name = "Inv 1205 Voidforge Fluctuatingvoidcorefragments Cosmicvoid", path = 7658125 },
-    { name = "Ability Hunter Pet Raptor", path = 132193 },
-    { name = "Inv Axe 72", path = 132459 },
-    { name = "Inv Jewelry Ring 04", path = 133346 },
-    { name = "Inv Misc Book 01", path = 133733 },
-    { name = "Inv Misc Food 08", path = 133950 },
-    { name = "Inv Misc Key 10", path = 134244 },
-    { name = "Inv Misc Monsterscales 04", path = 134306 },
-    { name = "Inv Potion 02", path = 134713 },
-    { name = "Inv Scroll 03", path = 134939 },
-    { name = "Spell Shadow Deathscream", path = 136147 },
-    { name = "Achievement Profession Fishing Northrendangler", path = 236574 },
-    { name = "Inv Axe 2h Warfrontshorde C 01", path = 1779300 },
-    { name = "Inv Shoulders Mail Kultirasdungeon C 01", path = 1959503 },
-    { name = "Inv Cape Basic Plain A 02 Black", path = 2428517 },
-    { name = "Inv Belt Armor Bloodelf D 01", path = 2459456 },
-    { name = "Inv Jewelcrafting 90 Lvlupneck Red", path = 3743179 },
-    { name = "Inv 10 Fishing Dragonislescoins Bronze", path = 4638724 },
-    { name = "Classicon Hunter", path = 626000 },
-    { name = "Inv Pet Raccoon", path = 646059 },
-    { name = "Pet Type Beast", path = 590337 },
-    { name = "Spell Monk Brewmaster Spec", path = 608951 },
-    { name = "Warrior Talent Icon Avatar", path = 613534 },
-    { name = "Inv Sword 2h Pandariaquest B 01", path = 643286 },
-    { name = "Inv Misc Food Vendor Roastedbarlytea", path = 651601 },
-    { name = "Inv Sword 1h Pandaraid D 01", path = 653679 },
-    { name = "Ability Malkorok Blightofyshaarj Yellow", path = 876916 },
-    { name = "Inv 60pvp Neck1a", path = 1028980 },
-    { name = "Inv Staff 2h Pvpdraenors2 D 03", path = 1065949 },
-    { name = "Ability Pvp Gladiatormedallion", path = 1322720 },
-    { name = "Inv Misc Birdfoot Red", path = 1509624 },
-    { name = "Inv Shoulder Leather Raidrogue R 01", path = 1549279 },
-    { name = "Ability Druid Catform", path = 132115 },
-    { name = "Ability Hunter Pet Owl", path = 132192 },
-    { name = "Inv Belt 13", path = 132502 },
-    { name = "Inv Gizmo Hardenedadamantitetube", path = 133016 },
-    { name = "Inv Misc Book 09", path = 133741 },
-    { name = "Inv Misc Coin 15", path = 133798 },
-    { name = "Inv Misc Key 13", path = 134247 },
-    { name = "Inv Potion 112", path = 134735 },
-    { name = "Inv Sword 39", path = 135349 },
-    { name = "Inv Sword 41", path = 135351 },
-    { name = "Inv Wand 01", path = 135463 },
-    { name = "Inv Weapon Glave 01", path = 135561 },
-    { name = "Spell Deathknight Frostpresence", path = 135773 },
-    { name = "Spell Fire Burningspeed", path = 135788 },
-    { name = "Spell Holy Unyieldingfaith", path = 135984 },
-    { name = "Spell Shadow Darksummoning", path = 136142 },
-    { name = "Spell Shadow Spectralsight", path = 136215 },
-    { name = "Achievement Featsofstrength Gladiator 07", path = 236540 },
-    { name = "Inv Misc Tabard Dragonmawclan", path = 456565 },
-    { name = "Inv Offhand 1h Pvpcataclysms3 C 01", path = 528948 },
-    { name = "Inv Axe 2h Dwarvengold B 01", path = 5244595 },
-    { name = "Inv Cloth Outdoorarathor D 01 Belt", path = 5660118 },
-    { name = "Inv Armor Opulent D 01 Belt", path = 6251900 },
-    { name = "Inv Bracer Leather Raidrogueethereal D 01", path = 6839596 },
-    { name = "Inv Staff 2h Domanaar B 01", path = 6994496 },
-    { name = "Inv Helm Armor Winter D 01", path = 7210328 },
-    { name = "Void Baby Mana Wyrm", path = 7301942 },
-    { name = "Inv Belt Mail Raidshamanmidnight D 01", path = 7384530 },
-    { name = "Inv Helm Leather Raiddemonhuntermidnight D 01", path = 7388207 },
-    { name = "Inv 12 Profession Alchemy Voidpotion Red", path = 7548916 },
-    { name = "Inv 12 Profession Blacksmithing Tailorstoolkit Blue", path = 7548933 },
-    { name = "Inv 12 Profession Jewelcrafting Ring4 Gold", path = 7549155 },
-    { name = "Inv Achievement Zone Meta", path = 7549804 },
-    { name = "Inv 12 Trinket Raid Voidspire Int1 Voiddragoneye", path = 7636706 },
-    { name = "Inv Glove Mail Raidshaman R 01", path = 1550418 },
-    { name = "Inv Misc Hearthstonecard Legendary", path = 1551372 },
-    { name = "Inv Shield 1h Warfrontsalliance C 01", path = 1696791 },
-    { name = "Inv Leather Warfrontsalliance D 01 Shoulder", path = 1805940 },
-    { name = "Rabbit", path = 2399278 },
-    { name = "Inv Glove Cloth Nazjatar C 01", path = 2973328 },
 }
 
 local CHAT_PREVIEW_FALLBACK_COLORS = {
@@ -396,16 +266,29 @@ local DEFAULTS = {
 -- Design tokens. One accent carries interaction; everything else is neutral, and
 -- colour is reserved for meaning (ready / warning / blocked).
 local UI = {
-    frameWidth = 860,
-    frameHeight = 900,
-    panel = { r = 0.055, g = 0.06, b = 0.072, a = 0.97 },
-    panelSoft = { r = 0.078, g = 0.086, b = 0.102, a = 0.96 },
-    panelRaised = { r = 0.125, g = 0.137, b = 0.163, a = 0.98 },
-    panelGlass = { r = 0.086, g = 0.094, b = 0.112, a = 0.94 },
-    panelDeep = { r = 0.043, g = 0.047, b = 0.057, a = 0.98 },
-    field = { r = 0.043, g = 0.047, b = 0.057, a = 0.98 },
-    border = { r = 0.216, g = 0.239, b = 0.286, a = 0.95 },
-    borderSoft = { r = 0.157, g = 0.173, b = 0.208, a = 0.9 },
+    -- Landscape 16:9. The composer keeps a fixed-width column on the left; the
+    -- icon picker takes the rest and absorbs every pixel the user resizes into.
+    frameWidth = 1280,
+    frameHeight = 720,
+    minFrameWidth = 1240,
+    minFrameHeight = 720,
+    maxFrameWidth = 2560,
+    maxFrameHeight = 1600,
+    edgePad = 18,
+    sectionPad = 16,
+    columnLeft = 18,
+    columnLeftWidth = 760,
+    columnRight = 794,
+    contentTop = -60,
+    contentBottomInset = 60,
+    panel = { r = 0.025, g = 0.027, b = 0.031, a = 0.97 },
+    panelSoft = { r = 0.040, g = 0.043, b = 0.049, a = 0.96 },
+    panelRaised = { r = 0.070, g = 0.075, b = 0.084, a = 0.98 },
+    panelGlass = { r = 0.038, g = 0.041, b = 0.047, a = 0.94 },
+    panelDeep = { r = 0.012, g = 0.014, b = 0.018, a = 0.98 },
+    field = { r = 0.014, g = 0.016, b = 0.020, a = 0.98 },
+    border = { r = 0.210, g = 0.220, b = 0.240, a = 0.95 },
+    borderSoft = { r = 0.125, g = 0.135, b = 0.155, a = 0.9 },
     divider = { r = 1, g = 1, b = 1, a = 0.055 },
     -- accent2 / accent3 are kept as named roles rather than extra brand colours:
     -- accent2 means "needs attention", accent3 means "secondary, informational".
@@ -416,7 +299,7 @@ local UI = {
     danger = { r = 0.937, g = 0.384, b = 0.404, a = 1 },
     shadow = { r = 0, g = 0, b = 0, a = 0.3 },
     text = { r = 0.914, g = 0.925, b = 0.949, a = 1 },
-    muted = { r = 0.565, g = 0.6, b = 0.667, a = 1 },
+    muted = { r = 0.650, g = 0.675, b = 0.720, a = 1 },
 }
 
 local R = {}
@@ -428,15 +311,43 @@ local inspectorChips = {}
 local assetButtons = {}
 local selectedAssetIndex
 local styleClipboard
-local undoStack = {}
-local redoStack = {}
-local restoringEditorHistory = false
 local resultButtons = {}
 local searchResults = {}
 local searchPage = 1
 local pickerMode = "all"
 local pickerModeButtons = {}
 local pickerSelectionSuppressed = false
+local pickerQuery = ""
+local pickerQueryPending
+local pickerQueryTimerActive = false
+local pickerResultsDirty = true
+local iconKeyCache = {}
+local catalogNames = {}
+local catalogSearch = {}
+local catalogIds = {}
+local catalogCount = 0
+local catalogState = "idle"
+local catalogChunkIndex = 0
+local catalogClientIDs
+local catalogClaimed
+local catalogTicker
+local catalogProgressPercent = -1
+local pickerSearchTextCache = {}
+local pickerSeen = {}
+local pickerSeenGeneration = 0
+local pickerRankBuckets = { {}, {}, {}, {} }
+local pickerRankCounts = { 0, 0, 0, 0 }
+local pickerRenderedMode
+local pickerRenderedPage
+local pickerRenderedCapacity
+local pickerRenderedSelectionKey
+local pickerRenderedSelectionSuppressed
+local CLIENT_ICON_ENUMERATOR_NAMES = {
+    "GetMacroIcons",
+    "GetMacroItemIcons",
+    "GetLooseMacroIcons",
+    "GetLooseMacroItemIcons",
+}
 
 local addonEnv = {}
 setmetatable(addonEnv, {
@@ -452,16 +363,21 @@ setmetatable(addonEnv, {
 setfenv(1, addonEnv)
 
 function CopyDefaults()
-    db = {}
-    for key, value in pairs(DEFAULTS) do
-        if type(value) == "table" then
-            db[key] = {}
-            for tableKey, tableValue in pairs(value) do
-                db[key][tableKey] = tableValue
-            end
-        else
-            db[key] = value
+    local function copyDefault(value)
+        local result
+        if type(value) ~= "table" then
+            return value
         end
+        result = {}
+        for tableKey, tableValue in pairs(value) do
+            result[tableKey] = copyDefault(tableValue)
+        end
+        return result
+    end
+
+    local db = {}
+    for key, value in pairs(DEFAULTS) do
+        db[key] = copyDefault(value)
     end
     return db
 end
@@ -471,8 +387,8 @@ function EnsureDB()
         ImgSenderDB = CopyDefaults()
     end
 
-    hadIconWidth = ImgSenderDB.iconWidth ~= nil
-    hadIconHeight = ImgSenderDB.iconHeight ~= nil
+    local hadIconWidth = ImgSenderDB.iconWidth ~= nil
+    local hadIconHeight = ImgSenderDB.iconHeight ~= nil
 
     for key, value in pairs(DEFAULTS) do
         if ImgSenderDB[key] == nil then
@@ -493,8 +409,39 @@ function EnsureDB()
         ImgSenderDB.icons = {}
     end
 
+    local cleanIcons = {}
+    local seenIcons = {}
+    for _, savedIcon in ipairs(ImgSenderDB.icons) do
+        local iconValue
+        local iconKey
+        local numericIcon = type(savedIcon) == "number"
+            or (type(savedIcon) == "string" and string.match(savedIcon, "^%s*%-?%d+%s*$") ~= nil)
+        if ((type(savedIcon) == "string" and strtrim(savedIcon) ~= "") or type(savedIcon) == "number")
+            and (not numericIcon or (savedIcon == savedIcon and tonumber(savedIcon) > 0 and tonumber(savedIcon) ~= math.huge)) then
+            iconValue = GetCompactTextureValue(savedIcon)
+            if type(iconValue) == "number" and (iconValue ~= iconValue or iconValue <= 0 or iconValue == math.huge) then
+                iconValue = nil
+            end
+            iconKey = Normalize(iconValue)
+            if iconValue and iconKey ~= "" and not seenIcons[iconKey] then
+                seenIcons[iconKey] = true
+                cleanIcons[#cleanIcons + 1] = iconValue
+                if #cleanIcons >= MAX_CUSTOM_ICONS then
+                    break
+                end
+            end
+        end
+    end
+    ImgSenderDB.icons = cleanIcons
+
     if type(ImgSenderDB.assets) ~= "table" then
         ImgSenderDB.assets = {}
+    end
+
+    for assetIndex = #ImgSenderDB.assets, 1, -1 do
+        if type(ImgSenderDB.assets[assetIndex]) ~= "table" then
+            table.remove(ImgSenderDB.assets, assetIndex)
+        end
     end
 
     if type(ImgSenderDB.savedMessages) ~= "table" then
@@ -505,16 +452,34 @@ function EnsureDB()
         ImgSenderDB.customSenders = {}
     end
 
-    for index, sender in ipairs(ImgSenderDB.customSenders) do
+    local usedSenderKeys = {}
+    local senderIndex = 1
+    while senderIndex <= #ImgSenderDB.customSenders do
+        local index = senderIndex
+        local sender = ImgSenderDB.customSenders[index]
         if type(sender) ~= "table" then
             table.remove(ImgSenderDB.customSenders, index)
         else
-            sender.key = tostring(sender.key or ("custom_" .. index))
+            sender.key = strtrim(tostring(sender.key or ("custom_" .. index)))
             sender.label = strtrim(tostring(sender.label or "Custom sender " .. index))
-            sender.prefix = strtrim(tostring(sender.prefix or "")):upper()
-            sender.template = tostring(sender.template or "{{image}}")
-            if sender.label == "" then
-                sender.label = "Custom sender " .. index
+            sender.prefix = strtrim(tostring(sender.prefix or ""))
+            sender.template = string.sub(tostring(sender.template or ""), 1, 255)
+            if sender.key == "" or sender.label == "" or sender.prefix == ""
+                or #sender.prefix > 16 or not string.match(sender.prefix, "^[A-Za-z0-9_%-]+$")
+                or not string.find(sender.template, "{{image}}", 1, true) then
+                table.remove(ImgSenderDB.customSenders, index)
+            else
+                local keyBase = sender.key
+                local key = keyBase
+                local suffix = 2
+                while usedSenderKeys[key] do
+                    key = keyBase .. "_" .. suffix
+                    suffix = suffix + 1
+                end
+                sender.key = key
+                usedSenderKeys[key] = true
+                sender.transport = "template"
+                senderIndex = senderIndex + 1
             end
         end
     end
@@ -528,6 +493,12 @@ function EnsureDB()
     while #ImgSenderDB.assets > MAX_MESSAGE_IMAGES do
         table.remove(ImgSenderDB.assets)
     end
+
+    for assetIndex, asset in ipairs(ImgSenderDB.assets) do
+        ImgSenderDB.assets[assetIndex] = CopyAsset(asset)
+    end
+
+    SaveDraftAsset(NormalizeAsset(ImgSenderDB))
 
     if ImgSenderDB.iconTexWidth == 0 and ImgSenderDB.iconTexHeight == 0 and ImgSenderDB.iconRight == 1 and ImgSenderDB.iconBottom == 1 then
         ImgSenderDB.iconTexWidth = DEFAULTS.iconTexWidth
@@ -571,9 +542,7 @@ function IsValidPickerMode(mode)
     return mode == "all"
         or mode == "classes"
         or mode == "markers"
-        or mode == "shapes"
         or mode == "animals"
-        or mode == "other"
 end
 
 function GetPickerGroupLabel(group)
@@ -581,67 +550,35 @@ function GetPickerGroupLabel(group)
         return "Classes"
     elseif group == "markers" then
         return "Markers"
-    elseif group == "shapes" then
-        return "Shapes"
     elseif group == "animals" then
         return "Animals"
-    elseif group == "other" then
-        return "Other"
+    elseif group == "catalog" then
+        return "Game icon"
+    elseif group == "direct" then
+        return "Typed icon"
     end
     return "All"
 end
 
-function InferPickerGroup(icon)
-    if icon and IsValidPickerMode(icon.group) and icon.group ~= "all" then
-        return icon.group
+-- A curated tab shows what the library says belongs in it, and nothing else.
+--
+-- This used to guess from the icon's name, and the guesses are worth writing
+-- down because every one of them was on screen: "moon" put a Silvermoon tabard
+-- and a Darkmoon inscription in with the eight raid markers, "cat" put a
+-- Cataclysm offhand in Animals along with a fishing coin ("fish") and three
+-- mounts ("mount"), and "class " and "core" and "ring" swept up whatever was
+-- left. A tab called Markers containing 10 icons, 2 of which are markers, is
+-- worse than no tab at all -- and the guessing was never needed, because the
+-- library states the group for everything a tab is meant to show.
+--
+-- Anything with no group is All-only: still in the grid, still searchable, just
+-- not claimed by a tab it does not belong to.
+function GetIconGroup(icon)
+    group = icon and icon.group
+    if IsValidPickerMode(group) and group ~= "all" then
+        return group
     end
-
-    iconText = Normalize((icon and icon.name or "") .. " " .. tostring(icon and icon.path or ""))
-    if iconText:find("ui raidtargetingicon", 1, true)
-        or iconText:find("raid target", 1, true)
-        or iconText:find("skull", 1, true)
-        or iconText:find("cross", 1, true)
-        or iconText:find("moon", 1, true)
-        or iconText:find("triangle", 1, true)
-        or iconText:find("diamond", 1, true)
-        or iconText:find("circle", 1, true)
-        or iconText:find("star", 1, true) then
-        return "markers"
-    end
-    if iconText:find("classicon", 1, true) or iconText:find("class ", 1, true) then
-        return "classes"
-    end
-    if iconText:find("pig", 1, true)
-        or iconText:find("bear", 1, true)
-        or iconText:find("cat", 1, true)
-        or iconText:find("raptor", 1, true)
-        or iconText:find("owl", 1, true)
-        or iconText:find("rabbit", 1, true)
-        or iconText:find("raccoon", 1, true)
-        or iconText:find("beast", 1, true)
-        or iconText:find("maggot", 1, true)
-        or iconText:find("fish", 1, true)
-        or iconText:find("eagle", 1, true)
-        or iconText:find("wyrm", 1, true)
-        or iconText:find("bird", 1, true)
-        or iconText:find("pet ", 1, true)
-        or iconText:find("mount", 1, true) then
-        return "animals"
-    end
-    if iconText:find("question", 1, true)
-        or iconText:find("rune", 1, true)
-        or iconText:find("coin", 1, true)
-        or iconText:find("ring", 1, true)
-        or iconText:find("amulet", 1, true)
-        or iconText:find("necklace", 1, true)
-        or iconText:find("talisman", 1, true)
-        or iconText:find("glyph", 1, true)
-        or iconText:find("jewel", 1, true)
-        or iconText:find("statue", 1, true)
-        or iconText:find("core", 1, true) then
-        return "shapes"
-    end
-    return "other"
+    return nil
 end
 
 function IsValidChannel(channel)
@@ -672,7 +609,7 @@ function GetPocTypeLabel(pocType)
 end
 
 function GetSenderDefinitions()
-    definitions = {}
+    local definitions = {}
     for _, sender in ipairs(POC_TYPES) do
         definitions[#definitions + 1] = sender
     end
@@ -700,37 +637,30 @@ function TryLoadAddonCompat(addonName)
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(addonName) then
         return true
     end
-    R.loadAttemptOk = false
-    R.loadAttemptResult = "not loaded"
-    R.loadAttemptError = nil
-    if C_AddOns and C_AddOns.LoadAddOn then
-        R.loadAttemptOk, R.loadAttemptError = pcall(function()
-            R.loadAttemptResult = C_AddOns.LoadAddOn(addonName)
-        end)
-    elseif type(LoadAddOn) == "function" then
-        R.loadAttemptOk, R.loadAttemptError = pcall(function()
-            R.loadAttemptResult = LoadAddOn(addonName)
-        end)
-    else
+    local loader = C_AddOns and C_AddOns.LoadAddOn or LoadAddOn
+    if type(loader) ~= "function" then
         return false, "LoadAddOn unavailable"
     end
-    if not R.loadAttemptOk and R.loadAttemptError then
-        R.loadAttemptResult = R.loadAttemptError
-    end
-    if R.loadAttemptOk and (R.loadAttemptResult == true or R.loadAttemptResult == 1) then
+    local ok, loaded, reason = pcall(loader, addonName)
+    if ok and (loaded == true or loaded == 1) then
         return true
     end
-    if R.loadAttemptOk and C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(addonName) then
+    if ok and C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(addonName) then
         return true
     end
-    return false, tostring(R.loadAttemptResult or R.loadAttemptOk or "not loaded")
+    return false, tostring(reason or loaded or "not loaded")
 end
 
 function GetLibStubLibrary(name)
-    if type(LibStub) ~= "function" then
+    if type(LibStub) ~= "function" and type(LibStub) ~= "table" then
         return nil, "LibStub unavailable"
     end
-    ok, lib = pcall(LibStub, name, true)
+    local ok, lib = pcall(function()
+        if type(LibStub) == "table" and type(LibStub.GetLibrary) == "function" then
+            return LibStub:GetLibrary(name, true)
+        end
+        return LibStub(name, true)
+    end)
     if ok and lib then
         return lib
     end
@@ -741,7 +671,7 @@ function GetAceCommLibrary(addonName)
     if addonName then
         TryLoadAddonCompat(addonName)
     end
-    aceComm, err = GetLibStubLibrary("AceComm-3.0")
+    local aceComm, err = GetLibStubLibrary("AceComm-3.0")
     if not aceComm or type(aceComm.SendCommMessage) ~= "function" then
         return nil, "AceComm-3.0 unavailable: " .. tostring(err)
     end
@@ -752,15 +682,15 @@ function GetCommCodecLibs(addonName)
     if addonName then
         TryLoadAddonCompat(addonName)
     end
-    aceComm, aceErr = GetAceCommLibrary()
+    local aceComm, aceErr = GetAceCommLibrary()
     if not aceComm then
         return nil, aceErr
     end
-    deflate, deflateErr = GetLibStubLibrary("LibDeflate")
+    local deflate, deflateErr = GetLibStubLibrary("LibDeflate")
     if not deflate or type(deflate.CompressDeflate) ~= "function" or type(deflate.EncodeForWoWAddonChannel) ~= "function" then
         return nil, "LibDeflate unavailable: " .. tostring(deflateErr)
     end
-    serializer, serializerErr = GetLibStubLibrary("LibSerialize")
+    local serializer, serializerErr = GetLibStubLibrary("LibSerialize")
     if not serializer or type(serializer.Serialize) ~= "function" then
         return nil, "LibSerialize unavailable: " .. tostring(serializerErr)
     end
@@ -769,6 +699,7 @@ end
 
 function ClampIconSize(value)
     value = tonumber(value) or DEFAULTS.iconWidth
+    if value ~= value then value = DEFAULTS.iconWidth end
     value = math.floor(value + 0.5)
     if value < 1 then
         return 1
@@ -781,6 +712,7 @@ end
 
 function ClampOffset(value)
     value = tonumber(value) or 0
+    if value ~= value then value = 0 end
     value = math.floor(value + 0.5)
     if value < -512 then
         return -512
@@ -793,6 +725,7 @@ end
 
 function ClampColor(value)
     value = tonumber(value) or 255
+    if value ~= value then value = 255 end
     value = math.floor(value + 0.5)
     if value < 0 then
         return 0
@@ -805,6 +738,7 @@ end
 
 function ClampZoom(value)
     value = tonumber(value) or DEFAULTS.iconZoom
+    if value ~= value then value = DEFAULTS.iconZoom end
     value = math.floor(value + 0.5)
     if value < 100 then
         return 100
@@ -875,12 +809,12 @@ function GetZoomCoordinates(width, height, zoom, transform)
     zoom = ClampZoom(zoom)
     transform = ClampTransform(transform)
 
-    cropWidth = width * 100 / zoom
-    cropHeight = height * 100 / zoom
-    left = (width - cropWidth) / 2
-    right = left + cropWidth
-    top = (height - cropHeight) / 2
-    bottom = top + cropHeight
+    local cropWidth = width * 100 / zoom
+    local cropHeight = height * 100 / zoom
+    local left = (width - cropWidth) / 2
+    local right = left + cropWidth
+    local top = (height - cropHeight) / 2
+    local bottom = top + cropHeight
 
     if transform == "flipH" or transform == "flip180" then
         left, right = right, left
@@ -917,8 +851,8 @@ end
 
 function GetTextureValue(icon)
     if type(icon) == "string" then
-        normalizedIcon = icon:lower()
-        fileDataID = normalizedIcon:match("^%s*filedata%s+id%s*:?%s*(%d+)%s*$")
+        local normalizedIcon = icon:lower()
+        local fileDataID = normalizedIcon:match("^%s*filedata%s+id%s*:?%s*(%d+)%s*$")
             or normalizedIcon:match("^%s*filedataid%s*:?%s*(%d+)%s*$")
             or normalizedIcon:match("^%s*(%d+)%s*$")
         if fileDataID then
@@ -938,24 +872,65 @@ function GetCompactTextureValue(icon)
         return icon
     end
 
-    candidates = {
+    R.textureIDCache = R.textureIDCache or {}
+    local cached = R.textureIDCache[icon]
+    if cached ~= nil then
+        return cached or icon
+    end
+    local candidates = {
         icon,
         icon:gsub("\\", "/"),
-        icon:gsub("/", "\\"),
+        (icon:gsub("/", "\\")),
     }
 
     for _, candidate in ipairs(candidates) do
-        ok, fileDataID = pcall(GetFileIDFromPath, candidate)
+        local ok, fileDataID = pcall(GetFileIDFromPath, candidate)
         if ok and type(fileDataID) == "number" and fileDataID > 0 then
+            R.textureIDCache[icon] = fileDataID
             return fileDataID
         end
     end
 
+    R.textureIDCache[icon] = false
     return icon
 end
 
 function NormalizeAsset(asset)
-    asset = asset or {}
+    local iconValue
+    local numericIcon
+    local width
+    local height
+    local zoom
+    local transform
+    local left
+    local right
+    local top
+    local bottom
+
+    if type(asset) ~= "table" then
+        asset = {}
+    end
+    iconValue = asset.icon
+    if type(iconValue) == "number" then
+        numericIcon = iconValue
+    elseif type(iconValue) == "string" then
+        if strtrim(iconValue) == "" then
+            iconValue = DEFAULTS.icon
+        else
+            numericIcon = tonumber(iconValue)
+        end
+    else
+        iconValue = DEFAULTS.icon
+    end
+    if numericIcon and (numericIcon ~= numericIcon or numericIcon <= 0 or numericIcon == math.huge) then
+        iconValue = DEFAULTS.icon
+    end
+    iconValue = GetCompactTextureValue(iconValue)
+    if type(iconValue) == "number" and (iconValue ~= iconValue or iconValue <= 0 or iconValue == math.huge) then
+        iconValue = DEFAULTS.icon
+    elseif type(iconValue) ~= "string" and type(iconValue) ~= "number" then
+        iconValue = DEFAULTS.icon
+    end
     width = ClampIconSize(asset.width or asset.iconWidth or DEFAULTS.iconWidth)
     height = ClampIconSize(asset.height or asset.iconHeight or DEFAULTS.iconHeight)
     zoom = ClampZoom(asset.zoom or asset.iconZoom or DEFAULTS.iconZoom)
@@ -963,7 +938,7 @@ function NormalizeAsset(asset)
     left, right, top, bottom = GetZoomCoordinates(width, height, zoom, transform)
 
     return {
-        icon = GetCompactTextureValue(asset.icon or DEFAULTS.icon),
+        icon = iconValue,
         width = width,
         height = height,
         offsetX = ClampOffset(asset.offsetX or asset.iconOffsetX or 0),
@@ -980,12 +955,13 @@ function NormalizeAsset(asset)
         green = ClampColor(asset.green or asset.g or asset.iconGreen or 255),
         blue = ClampColor(asset.blue or asset.b or asset.iconBlue or 255),
         visible = asset.visible ~= false,
-        locked = asset.locked == true,
+        locked = false,
     }
 end
 
 function GetAssetFromBoxes()
-    iconText = R.iconBox and strtrim(R.iconBox:GetText() or "") or ""
+    local iconText = R.iconBox and strtrim(R.iconBox:GetText() or "") or ""
+    local selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
     if iconText == "" then
         iconText = ImgSenderDB.icon or DEFAULTS.icon
     end
@@ -1001,13 +977,14 @@ function GetAssetFromBoxes()
         red = ImgSenderDB.iconRed,
         green = ImgSenderDB.iconGreen,
         blue = ImgSenderDB.iconBlue,
-        visible = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] and ImgSenderDB.assets[selectedAssetIndex].visible ~= false,
-        locked = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] and ImgSenderDB.assets[selectedAssetIndex].locked == true,
+        visible = selectedAsset and selectedAsset.visible ~= false,
+        locked = selectedAsset and selectedAsset.locked == true,
     })
 end
 
 function SaveDraftAsset(asset)
-    asset = NormalizeAsset(asset)
+    local normalizedAsset = NormalizeAsset(asset)
+    asset = normalizedAsset
     ImgSenderDB.icon = asset.icon
     ImgSenderDB.iconWidth = asset.width
     ImgSenderDB.iconHeight = asset.height
@@ -1033,6 +1010,11 @@ function CopyAsset(asset)
 end
 
 function NormalizeSavedMessages()
+    local savedMessage
+    local cleanAssets
+    local asset
+    local selectedIndex
+
     if type(ImgSenderDB.savedMessages) ~= "table" then
         ImgSenderDB.savedMessages = {}
     end
@@ -1042,25 +1024,38 @@ function NormalizeSavedMessages()
         if type(savedMessage) ~= "table" then
             table.remove(ImgSenderDB.savedMessages, savedIndex)
         else
-            if type(savedMessage.assets) ~= "table" then
-                savedMessage.assets = {}
-            end
-            for assetIndex = #savedMessage.assets, 1, -1 do
-                if assetIndex > MAX_MESSAGE_IMAGES then
-                    table.remove(savedMessage.assets, assetIndex)
-                else
-                    savedMessage.assets[assetIndex] = CopyAsset(savedMessage.assets[assetIndex])
+            cleanAssets = {}
+            if type(savedMessage.assets) == "table" then
+                for assetIndex = 1, #savedMessage.assets do
+                    asset = savedMessage.assets[assetIndex]
+                    if type(asset) == "table" then
+                        cleanAssets[#cleanAssets + 1] = CopyAsset(asset)
+                        if #cleanAssets >= MAX_MESSAGE_IMAGES then
+                            break
+                        end
+                    end
                 end
             end
-            savedMessage.draft = CopyAsset(savedMessage.draft or savedMessage.assets[1] or ImgSenderDB)
-            savedMessage.selectedAssetIndex = tonumber(savedMessage.selectedAssetIndex) or 1
-            if savedMessage.selectedAssetIndex < 1 or savedMessage.selectedAssetIndex > #savedMessage.assets then
-                savedMessage.selectedAssetIndex = #savedMessage.assets > 0 and 1 or nil
+            if #cleanAssets == 0 then
+                cleanAssets[1] = CopyAsset(savedMessage.draft or ImgSenderDB)
+            end
+            savedMessage.assets = cleanAssets
+            savedMessage.draft = CopyAsset(savedMessage.draft or cleanAssets[1] or ImgSenderDB)
+            selectedIndex = tonumber(savedMessage.selectedAssetIndex)
+            if not selectedIndex or selectedIndex ~= math.floor(selectedIndex) then
+                selectedIndex = 1
+            end
+            savedMessage.selectedAssetIndex = selectedIndex
+            if savedMessage.selectedAssetIndex < 1 or savedMessage.selectedAssetIndex > #cleanAssets then
+                savedMessage.selectedAssetIndex = 1
             end
             savedMessage.sizeLocked = false
-            if type(savedMessage.name) ~= "string" or savedMessage.name == "" then
+            savedMessage.name = type(savedMessage.name) == "string" and strtrim(savedMessage.name) or ""
+            savedMessage.name = string.sub(savedMessage.name, 1, 48)
+            if savedMessage.name == "" then
                 savedMessage.name = "Saved " .. savedIndex
             end
+            savedMessage.createdAt = tonumber(savedMessage.createdAt) or 0
         end
     end
 
@@ -1070,17 +1065,31 @@ function NormalizeSavedMessages()
 end
 
 function EncodeShareText(text)
-    text = tostring(text or "")
-    return text:gsub("([^%w%-%_%.])", function(char)
+    local value = tostring(text or "")
+    return (value:gsub("([^%w%-%._~])", function(char)
         return string.format("%%%02X", string.byte(char))
-    end)
+    end))
 end
 
 function DecodeShareText(text)
-    text = tostring(text or "")
-    return text:gsub("%%(%x%x)", function(hex)
-        return string.char(tonumber(hex, 16) or 32)
-    end)
+    local value = tostring(text or "")
+    local bytes = {}
+    local index = 1
+    while index <= #value do
+        local char = string.sub(value, index, index)
+        if char == "%" then
+            local hex = string.sub(value, index + 1, index + 2)
+            if #hex ~= 2 or not string.match(hex, "^[0-9A-Fa-f][0-9A-Fa-f]$") then
+                return nil
+            end
+            bytes[#bytes + 1] = string.char(tonumber(hex, 16))
+            index = index + 3
+        else
+            bytes[#bytes + 1] = char
+            index = index + 1
+        end
+    end
+    return table.concat(bytes)
 end
 
 function EncodeShareBool(value)
@@ -1098,7 +1107,8 @@ function DecodeShareBool(value, defaultValue)
 end
 
 function SerializeSharedAsset(asset)
-    asset = NormalizeAsset(asset)
+    local normalizedAsset = NormalizeAsset(asset)
+    asset = normalizedAsset
     return table.concat({
         EncodeShareText(asset.icon),
         asset.width,
@@ -1116,21 +1126,57 @@ function SerializeSharedAsset(asset)
 end
 
 function DeserializeSharedAsset(text)
-    fields = {}
-    for field in string.gmatch(tostring(text or ""), "([^,]+)") do
-        fields[#fields + 1] = field
+    local fields = {}
+    local value = tostring(text or "")
+    local start = 1
+    local comma
+    local icon
+    local transform
+    local number
+    local numericIcon
+
+    while true do
+        comma = string.find(value, ",", start, true)
+        if comma then
+            fields[#fields + 1] = string.sub(value, start, comma - 1)
+            start = comma + 1
+        else
+            fields[#fields + 1] = string.sub(value, start)
+            break
+        end
     end
-    if #fields < 10 then
+    if #fields ~= 12 then
         return nil
     end
+
+    icon = DecodeShareText(fields[1])
+    transform = DecodeShareText(fields[7])
+    if not icon or icon == "" or not transform or transform == "" then
+        return nil
+    end
+    numericIcon = tonumber(icon)
+    if numericIcon and (numericIcon ~= numericIcon or numericIcon <= 0 or numericIcon == math.huge) then
+        return nil
+    end
+    for _, fieldIndex in ipairs({ 2, 3, 4, 5, 6, 8, 9, 10 }) do
+        number = tonumber(fields[fieldIndex])
+        if not number or number ~= number or number == math.huge or number == -math.huge then
+            return nil
+        end
+    end
+    if (fields[11] ~= "0" and fields[11] ~= "1" and fields[11] ~= "true" and fields[11] ~= "false")
+        or (fields[12] ~= "0" and fields[12] ~= "1" and fields[12] ~= "true" and fields[12] ~= "false") then
+        return nil
+    end
+
     return NormalizeAsset({
-        icon = DecodeShareText(fields[1]),
+        icon = icon,
         width = fields[2],
         height = fields[3],
         offsetX = fields[4],
         offsetY = fields[5],
         zoom = fields[6],
-        transform = DecodeShareText(fields[7]),
+        transform = transform,
         red = fields[8],
         green = fields[9],
         blue = fields[10],
@@ -1140,15 +1186,23 @@ function DeserializeSharedAsset(text)
 end
 
 function SerializeSavedMessage(savedMessage)
-    savedMessage = savedMessage or CaptureSavedMessage()
+    local parts = {}
+    local assets
+    local normalizedMessage
+
+    if type(savedMessage) ~= "table" then
+        savedMessage = CaptureSavedMessage()
+    end
+    normalizedMessage = savedMessage
+    assets = type(normalizedMessage.assets) == "table" and normalizedMessage.assets or {}
     parts = {
         "IMGSENDER_SAVE_V1",
-        "name=" .. EncodeShareText(savedMessage.name or "Saved message"),
-        "selected=" .. tostring(savedMessage.selectedAssetIndex or 1),
+        "name=" .. EncodeShareText(normalizedMessage.name or "Saved message"),
+        "selected=" .. tostring(normalizedMessage.selectedAssetIndex or 1),
         "lock=" .. EncodeShareBool(false),
-        "draft=" .. SerializeSharedAsset(savedMessage.draft or ImgSenderDB),
+        "draft=" .. SerializeSharedAsset(normalizedMessage.draft or ImgSenderDB),
     }
-    for index, asset in ipairs(savedMessage.assets or {}) do
+    for index, asset in ipairs(assets) do
         if index <= MAX_MESSAGE_IMAGES then
             parts[#parts + 1] = "asset=" .. SerializeSharedAsset(asset)
         end
@@ -1157,7 +1211,34 @@ function SerializeSavedMessage(savedMessage)
 end
 
 function DeserializeSavedMessage(text)
-    if type(text) ~= "string" or text == "" then
+    local message
+    local parts = {}
+    local part
+    local key
+    local value
+    local fieldStart = 1
+    local separator
+    local nameSeen = false
+    local selectedSeen = false
+    local draftSeen = false
+    local asset
+    local selected
+
+    if type(text) ~= "string" or text == "" or #text > 32768 then
+        return nil
+    end
+
+    while true do
+        separator = string.find(text, "|", fieldStart, true)
+        if separator then
+            parts[#parts + 1] = string.sub(text, fieldStart, separator - 1)
+            fieldStart = separator + 1
+        else
+            parts[#parts + 1] = string.sub(text, fieldStart)
+            break
+        end
+    end
+    if parts[1] ~= "IMGSENDER_SAVE_V1" then
         return nil
     end
 
@@ -1169,22 +1250,52 @@ function DeserializeSavedMessage(text)
         sizeLocked = false,
     }
 
-    for part in string.gmatch(text, "([^|]+)") do
-        if part ~= "IMGSENDER_SAVE_V1" then
-            key, value = string.match(part, "^([^=]+)=(.*)$")
-            if key == "name" then
-                message.name = DecodeShareText(value)
-            elseif key == "selected" then
-                message.selectedAssetIndex = tonumber(value) or 1
-            elseif key == "lock" then
-                message.sizeLocked = false
-            elseif key == "draft" then
-                message.draft = DeserializeSharedAsset(value)
-            elseif key == "asset" then
-                asset = DeserializeSharedAsset(value)
-                if asset and #message.assets < MAX_MESSAGE_IMAGES then
-                    message.assets[#message.assets + 1] = asset
-                end
+    for partIndex = 2, #parts do
+        part = parts[partIndex]
+        key, value = string.match(part, "^([^=]+)=(.*)$")
+        if not key or value == nil then
+            return nil
+        elseif key == "name" then
+            if nameSeen then
+                return nil
+            end
+            nameSeen = true
+            value = DecodeShareText(value)
+            if value == nil then
+                return nil
+            end
+            message.name = string.sub(strtrim(value), 1, 48)
+        elseif key == "selected" then
+            if selectedSeen then
+                return nil
+            end
+            selectedSeen = true
+            selected = tonumber(value)
+            if not selected or selected ~= math.floor(selected) or selected < 1 or selected > MAX_MESSAGE_IMAGES then
+                return nil
+            end
+            message.selectedAssetIndex = selected
+        elseif key == "lock" then
+            if value ~= "0" and value ~= "false" and value ~= "1" and value ~= "true" then
+                return nil
+            end
+            message.sizeLocked = false
+        elseif key == "draft" then
+            if draftSeen then
+                return nil
+            end
+            draftSeen = true
+            message.draft = DeserializeSharedAsset(value)
+            if not message.draft then
+                return nil
+            end
+        elseif key == "asset" then
+            asset = DeserializeSharedAsset(value)
+            if not asset then
+                return nil
+            end
+            if #message.assets < MAX_MESSAGE_IMAGES then
+                message.assets[#message.assets + 1] = asset
             end
         end
     end
@@ -1201,7 +1312,7 @@ end
 
 function GetSavedManagerName()
     if R.savedNameBox then
-        name = strtrim(R.savedNameBox:GetText() or "")
+        local name = strtrim(R.savedNameBox:GetText() or "")
         if name ~= "" then
             return string.sub(name, 1, 48)
         end
@@ -1210,7 +1321,7 @@ function GetSavedManagerName()
 end
 
 function CaptureSavedMessage(nameOverride)
-    message = {
+    local message = {
         name = nameOverride or (date and date("%m/%d %H:%M") or ("Saved " .. tostring(#(ImgSenderDB.savedMessages or {}) + 1))),
         createdAt = time and time() or 0,
         draft = CopyAsset(ImgSenderDB),
@@ -1235,6 +1346,7 @@ function CaptureSavedMessage(nameOverride)
 end
 
 function GetSavedMessageLabel(savedMessage, index)
+    local name
     savedMessage = savedMessage or {}
     name = strtrim(tostring(savedMessage.name or ""))
     if name ~= "" then
@@ -1255,6 +1367,9 @@ function RefreshSavedMessageDropdown()
 end
 
 function SaveCurrentMessage()
+    local fieldsValid
+    local fieldGuidance
+
     EnsureDB()
     NormalizeSavedMessages()
     fieldsValid, fieldGuidance = IsImageFieldStateValid()
@@ -1278,26 +1393,39 @@ function SaveCurrentMessage()
 end
 
 function LoadSavedMessage(savedIndex)
+    local requestedIndex = tonumber(savedIndex)
+    local savedMessage
+    local loadedAssets = {}
+    local loadedIndex
+
     EnsureDB()
     NormalizeSavedMessages()
-    savedMessage = ImgSenderDB.savedMessages and ImgSenderDB.savedMessages[savedIndex]
+    if not requestedIndex or requestedIndex ~= math.floor(requestedIndex) or requestedIndex < 1 then
+        SetStatus("No saved message found.", 1, 0.75, 0.2)
+        return
+    end
+    savedMessage = ImgSenderDB.savedMessages and ImgSenderDB.savedMessages[requestedIndex]
     if not savedMessage then
         SetStatus("No saved message found.", 1, 0.75, 0.2)
         return
     end
 
     PushEditorHistory("Load saved")
-    ImgSenderDB.assets = {}
+    ImgSenderDB.assets = loadedAssets
     for index, asset in ipairs(savedMessage.assets or {}) do
         if index <= MAX_MESSAGE_IMAGES then
-            ImgSenderDB.assets[index] = CopyAsset(asset)
+            loadedAssets[index] = CopyAsset(asset)
         end
     end
     if #ImgSenderDB.assets == 0 then
         ImgSenderDB.assets[1] = CopyAsset(savedMessage.draft or ImgSenderDB)
     end
 
-    selectedAssetIndex = savedMessage.selectedAssetIndex or 1
+    loadedIndex = tonumber(savedMessage.selectedAssetIndex)
+    if not loadedIndex or loadedIndex ~= math.floor(loadedIndex) then
+        loadedIndex = 1
+    end
+    selectedAssetIndex = loadedIndex
     if not ImgSenderDB.assets[selectedAssetIndex] then
         selectedAssetIndex = #ImgSenderDB.assets > 0 and 1 or nil
     end
@@ -1312,10 +1440,14 @@ function LoadSavedMessage(savedIndex)
     end
     RefreshSavedMessageDropdown()
     RefreshSavedManager()
-    SetStatus("Loaded " .. GetSavedMessageLabel(savedMessage, savedIndex) .. ".", 0.35, 1, 0.35)
+    SetStatus("Loaded " .. GetSavedMessageLabel(savedMessage, requestedIndex) .. ".", 0.35, 1, 0.35)
 end
 
 function RenameSavedMessage()
+    local savedIndex
+    local savedMessage
+    local newName
+
     EnsureDB()
     NormalizeSavedMessages()
     savedIndex = R.savedManagerIndex or 1
@@ -1336,6 +1468,8 @@ function RenameSavedMessage()
 end
 
 function DeleteSavedMessage()
+    local savedIndex
+
     EnsureDB()
     NormalizeSavedMessages()
     savedIndex = R.savedManagerIndex or 1
@@ -1354,6 +1488,9 @@ function DeleteSavedMessage()
 end
 
 function ExportSavedMessage()
+    local savedIndex
+    local savedMessage
+
     EnsureDB()
     NormalizeSavedMessages()
     savedIndex = R.savedManagerIndex or 1
@@ -1371,6 +1508,8 @@ function ExportSavedMessage()
 end
 
 function ImportSavedMessage()
+    local imported
+
     EnsureDB()
     NormalizeSavedMessages()
     if not R.savedShareBox then
@@ -1392,6 +1531,8 @@ function ImportSavedMessage()
 end
 
 function RefreshSavedManager()
+    local savedMessage
+
     if not R.savedManagerPanel then
         return
     end
@@ -1426,8 +1567,10 @@ function ToggleSavedManager(forceHide)
 end
 
 function DoAssetsMatchForApply(leftAsset, rightAsset)
-    leftAsset = NormalizeAsset(leftAsset)
-    rightAsset = NormalizeAsset(rightAsset)
+    local normalizedLeft = NormalizeAsset(leftAsset)
+    local normalizedRight = NormalizeAsset(rightAsset)
+    leftAsset = normalizedLeft
+    rightAsset = normalizedRight
     return leftAsset.icon == rightAsset.icon
         and leftAsset.width == rightAsset.width
         and leftAsset.height == rightAsset.height
@@ -1438,47 +1581,6 @@ function DoAssetsMatchForApply(leftAsset, rightAsset)
         and leftAsset.red == rightAsset.red
         and leftAsset.green == rightAsset.green
         and leftAsset.blue == rightAsset.blue
-end
-
-function DoEditorStatesMatch(leftState, rightState)
-    if not leftState or not rightState then
-        return false
-    end
-
-    if leftState.selectedAssetIndex ~= rightState.selectedAssetIndex then
-        return false
-    end
-
-    if (leftState.sizeLocked ~= false) ~= (rightState.sizeLocked ~= false) then
-        return false
-    end
-
-    if not DoAssetsMatchForApply(leftState.draft, rightState.draft) then
-        return false
-    end
-
-    if #(leftState.assets or {}) ~= #(rightState.assets or {}) then
-        return false
-    end
-
-    for index = 1, MAX_MESSAGE_IMAGES do
-        leftAsset = leftState.assets and leftState.assets[index]
-        rightAsset = rightState.assets and rightState.assets[index]
-        if (leftAsset ~= nil) ~= (rightAsset ~= nil) then
-            return false
-        end
-        if leftAsset and not DoAssetsMatchForApply(leftAsset, rightAsset) then
-            return false
-        end
-        if leftAsset and (leftAsset.visible ~= false) ~= (rightAsset.visible ~= false) then
-            return false
-        end
-        if leftAsset and (leftAsset.locked == true) ~= (rightAsset.locked == true) then
-            return false
-        end
-    end
-
-    return true
 end
 
 function HasPendingLayerEdits()
@@ -1507,71 +1609,13 @@ function RejectPendingLayerSwitch(nextIndex)
     return true
 end
 
-function CaptureEditorState(label)
-    state = {
-        label = label or "Edit",
-        draft = CopyAsset(ImgSenderDB),
-        assets = {},
-        selectedAssetIndex = selectedAssetIndex,
-        sizeLocked = false,
-    }
-
-    for index, asset in ipairs(ImgSenderDB.assets or {}) do
-        if index <= MAX_MESSAGE_IMAGES then
-            state.assets[index] = CopyAsset(asset)
-        end
-    end
-
-    return state
-end
-
-function RestoreEditorState(state)
-    if not state then
-        return
-    end
-
-    restoringEditorHistory = true
-    ImgSenderDB.assets = {}
-    for index, asset in ipairs(state.assets or {}) do
-        if index <= MAX_MESSAGE_IMAGES then
-            ImgSenderDB.assets[index] = CopyAsset(asset)
-        end
-    end
-    selectedAssetIndex = state.selectedAssetIndex
-    if selectedAssetIndex and not ImgSenderDB.assets[selectedAssetIndex] then
-        selectedAssetIndex = nil
-    end
-    ImgSenderDB.sizeLocked = false
-    SaveDraftAsset(state.draft or ImgSenderDB)
-    restoringEditorHistory = false
-
-    RefreshPreview()
-    UpdateAssetButtons()
-    if UpdateSizeLockButton then
-        UpdateSizeLockButton()
-    end
-end
-
 function PushEditorHistory(label)
-    if restoringEditorHistory then
-        return
-    end
-
-    state = CaptureEditorState(label)
-    if undoStack[#undoStack] and DoEditorStatesMatch(undoStack[#undoStack], state) then
-        return
-    end
-
-    undoStack[#undoStack + 1] = state
-    while #undoStack > MAX_EDITOR_HISTORY do
-        table.remove(undoStack, 1)
-    end
-    redoStack = {}
+    -- Kept for callers from older UI paths; undo/redo is intentionally removed.
 end
 
 function GetAssetTag(asset)
     asset = NormalizeAsset(asset)
-    tag = "|T" .. tostring(asset.icon) .. ":" .. asset.height .. ":" .. asset.width .. ":" .. asset.offsetX .. ":" .. asset.offsetY
+    local tag = "|T" .. tostring(asset.icon) .. ":" .. asset.height .. ":" .. asset.width .. ":" .. asset.offsetX .. ":" .. asset.offsetY
     if asset.zoom ~= DEFAULTS.iconZoom or asset.transform ~= DEFAULTS.iconTransform
         or asset.red ~= 255 or asset.green ~= 255 or asset.blue ~= 255 then
         tag = tag .. ":" .. asset.texWidth .. ":" .. asset.texHeight
@@ -1585,8 +1629,8 @@ function GetAssetTag(asset)
 end
 
 function GetMessageAssets()
-    assets = {}
-    messageAssets = ImgSenderDB.assets or {}
+    local assets = {}
+    local messageAssets = ImgSenderDB.assets or {}
     for _, asset in ipairs(messageAssets) do
         if #assets < MAX_MESSAGE_IMAGES and asset.visible ~= false then
             assets[#assets + 1] = NormalizeAsset(asset)
@@ -1603,58 +1647,103 @@ function GetVisibleMessageAssetCount()
 end
 
 function GetDeliverySummaryText()
-    visibleCount = GetVisibleMessageAssetCount()
-    channel = ImgSenderDB.channel or DEFAULTS.channel
-    pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
-    pocType = GetPocTypeLabel(pocTypeKey)
-    target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
+    local visibleCount = GetVisibleMessageAssetCount()
+    local channel = ImgSenderDB.channel or DEFAULTS.channel
+    local pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
+    local sender = GetSenderDefinition(pocTypeKey)
+    local pocType = GetPocTypeLabel(pocTypeKey)
+    local target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
+    local route
+    local needsTarget = false
 
-    route = "to " .. (CHAT_PREVIEW_LABELS[channel] or channel)
-    if pocTypeKey ~= "mrt" or channel == "WHISPER" then
+    if sender and sender.transport == "listener" then
+        route = "to self"
+    elseif sender and sender.transport == "template" then
+        if channel == "WHISPER" then
+            needsTarget = true
+            route = target ~= "" and ("to " .. target) or nil
+        elseif channel == "CHANNEL" then
+            needsTarget = true
+            route = target ~= "" and ("to channel " .. target) or nil
+        else
+            route = "to " .. (CHAT_PREVIEW_LABELS[channel] or tostring(channel))
+        end
+    else
+        needsTarget = true
         route = target ~= "" and ("to " .. target) or nil
-    elseif channel == "CHANNEL" then
-        route = target ~= "" and ("to channel " .. target) or nil
     end
 
-    imageWord = visibleCount == 1 and "image" or "images"
-    prefix = "Sending " .. visibleCount .. " " .. imageWord .. " via " .. pocType
-    if not route then
+    local imageWord = visibleCount == 1 and "image" or "images"
+    local prefix = "Sending " .. visibleCount .. " " .. imageWord .. " via " .. pocType
+    if needsTarget and not route then
         return prefix .. " - set a target first."
     end
-    return prefix .. " " .. route .. "."
+    return prefix .. " " .. (route or "- invalid route") .. "."
 end
 
 -- Single source of truth for whether Send can fire, and what to say if it cannot.
 -- Returns: short label, accent colour, background colour, can-send, guidance text.
 function GetSendReadiness()
-    fieldsValid, fieldGuidance = IsImageFieldStateValid()
+    local fieldsValid, fieldGuidance = IsImageFieldStateValid()
     if not fieldsValid then
         return "Check image settings", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, fieldGuidance
     end
 
-    visibleCount = GetVisibleMessageAssetCount()
+    local visibleCount = GetVisibleMessageAssetCount()
     if visibleCount == 0 then
         return "Add an image", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Add or unhide at least one image before sending."
     end
 
-    channel = ImgSenderDB.channel or DEFAULTS.channel
-    pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
-    target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
-    needsTarget = (pocTypeKey ~= "mrt") or channel == "WHISPER" or channel == "CHANNEL"
+    local channel = ImgSenderDB.channel or DEFAULTS.channel
+    local pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
+    local sender = GetSenderDefinition(pocTypeKey)
+    if not sender then
+        return "Sender unavailable", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Select an available sender before sending."
+    end
+
+    local target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
+    local needsTarget = sender.transport ~= "listener"
+    if sender.transport == "template" then
+        if not IsValidChannel(channel) then
+            return "Channel unavailable", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Select a valid chat channel before sending."
+        end
+        needsTarget = channel == "WHISPER" or channel == "CHANNEL"
+    end
 
     if needsTarget and target == "" then
-        if channel == "CHANNEL" then
+        if sender.transport == "template" and channel == "CHANNEL" then
             return "Channel needed", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a channel number in the Target box before sending."
         end
         return "Target needed", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a player name, or click Use Target with someone targeted."
     end
 
-    return "Ready to send", UI.success, { r = 0.045, g = 0.13, b = 0.085, a = 0.9 }, true, "Send the message to " .. (CHAT_PREVIEW_LABELS[channel] or channel) .. "."
+    if sender.transport == "template" and channel == "CHANNEL" then
+        local channelNumber = tonumber(target)
+        if not channelNumber or channelNumber < 1 or channelNumber ~= math.floor(channelNumber) then
+            return "Channel invalid", UI.accent2, { r = 0.16, g = 0.105, b = 0.045, a = 0.9 }, false, "Enter a positive channel number before sending."
+        end
+    end
+
+    local payload = GetPayload()
+    local rawAddonRoute = sender.transport == "template" or sender.transport == "listener"
+    if rawAddonRoute and #payload > 255 then
+        return "Payload too large", UI.danger, { r = 0.18, g = 0.045, b = 0.06, a = 0.9 }, false, "Use shorter texture IDs, fewer images, or a shorter template so the addon message is 255 bytes or less."
+    end
+
+    local routeText
+    if sender.transport == "listener" then
+        routeText = "yourself"
+    elseif sender.transport == "template" then
+        routeText = CHAT_PREVIEW_LABELS[channel] or tostring(channel)
+    else
+        routeText = target
+    end
+    return "Ready to send", UI.success, { r = 0.045, g = 0.13, b = 0.085, a = 0.9 }, true, "Send the message to " .. routeText .. "."
 end
 
 function UpdateDeliverySummary()
-    visibleCount = GetVisibleMessageAssetCount()
-    label, accent, bg, canSend, guidance = GetSendReadiness()
+    local visibleCount = GetVisibleMessageAssetCount()
+    local label, accent, bg, canSend, guidance = GetSendReadiness()
 
     if R.deliverySummaryText then
         R.deliverySummaryText:SetText(GetDeliverySummaryText())
@@ -1672,13 +1761,13 @@ function UpdateDeliverySummary()
     end
 
     if R.useTargetButton then
-        canUseTarget = ImgSenderDB.channel ~= "CHANNEL" and UnitExists and UnitExists("target")
+        local canUseTarget = ImgSenderDB.channel ~= "CHANNEL" and UnitExists and UnitExists("target")
         SetButtonEnabledState(R.useTargetButton, canUseTarget)
         if ImgSenderDB.channel == "CHANNEL" then
             R.useTargetButton.tooltipTitle = "Current target unavailable"
             R.useTargetButton.tooltipBody = "CHANNEL uses this field as a channel number."
         elseif canUseTarget then
-            name, realm = UnitName and UnitName("target") or nil
+            local name, realm = UnitName and UnitName("target") or nil
             if realm and realm ~= "" then
                 name = name .. "-" .. realm
             end
@@ -1696,22 +1785,70 @@ function UpdateDeliverySummary()
 end
 
 function GetImageText()
-    parts = {}
+    local parts = {}
     for _, asset in ipairs(GetMessageAssets()) do
         parts[#parts + 1] = GetAssetTag(asset)
     end
     return table.concat(parts, " ")
 end
 
+function GetPreviewAssetBounds(index)
+    if not R.previewFrame or not R.previewText then return end
+    local assets = ImgSenderDB.assets or {}
+    local asset = assets[index]
+    if not asset or asset.visible == false then return end
+    local left = (R.previewText:GetLeft() or R.previewFrame:GetLeft()) - R.previewFrame:GetLeft()
+    local bottom = R.previewFrame:GetBottom()
+    local centerY = bottom + R.previewFrame:GetHeight() / 2
+    if R.previewText.GetCenter then
+        local _, textCenterY = R.previewText:GetCenter()
+        centerY = textCenterY or centerY
+    end
+    for preceding = 1, index - 1 do
+        if assets[preceding] and assets[preceding].visible ~= false then
+            left = left + ClampIconSize(assets[preceding].width) + 4
+        end
+    end
+    asset = NormalizeAsset(asset)
+    return left + asset.offsetX, centerY - bottom + asset.offsetY - asset.height / 2, asset.width, asset.height
+end
+
+function RefreshPreviewSelection()
+    if not R.previewSelectionFrame then return end
+    local active = R.canvasResizeOverlayActive
+        or (IsShiftKeyDown and IsShiftKeyDown())
+        or (IsControlKeyDown and IsControlKeyDown())
+    local left, bottom, width, height = GetPreviewAssetBounds(selectedAssetIndex)
+    if not active or not left then
+        R.previewSelectionFrame:Hide()
+        return
+    end
+    R.previewSelectionFrame:ClearAllPoints()
+    R.previewSelectionFrame:SetPoint("BOTTOMLEFT", R.previewFrame, "BOTTOMLEFT", left - 1, bottom - 1)
+    R.previewSelectionFrame:SetSize(width + 2, height + 2)
+    R.previewSelectionFrame:Show()
+end
+
 function SelectPreviewAssetAtCursor(quiet)
-    if not R.previewFrame then
+    local previewFrame = R.previewFrame
+    local assets = ImgSenderDB.assets
+    local cursorX, cursorY
+    local scale, frameLeft, frameBottom
+    local clickX, clickY, previewHeight
+    local textX, textY, textCenterX, textCenterY
+    local bestIndex, bestDistance, nearestIndex, nearestDistance
+    local rawAsset, asset, left, right, top, bottom, centerX, centerY, distance
+
+    if not previewFrame then
         return nil
     end
 
-    if not ImgSenderDB.assets or #ImgSenderDB.assets == 0 then
-        selectedAssetIndex = nil
-        RefreshPreview()
-        UpdateAssetButtons()
+    if not assets or #assets == 0 then
+        if selectedAssetIndex then
+            selectedAssetIndex = nil
+            RefreshPreview()
+            UpdateAssetButtons()
+        end
         if not quiet then
             SetStatus("Editing draft image.", 0.35, 1, 0.35)
         end
@@ -1723,27 +1860,41 @@ function SelectPreviewAssetAtCursor(quiet)
         return nil
     end
 
-    scale = R.previewFrame:GetEffectiveScale() or 1
-    frameLeft = R.previewFrame:GetLeft() or 0
-    frameBottom = R.previewFrame:GetBottom() or 0
+    scale = previewFrame:GetEffectiveScale() or 1
+    frameLeft = previewFrame:GetLeft() or 0
+    frameBottom = previewFrame:GetBottom() or 0
     clickX = cursorX / scale - frameLeft
     clickY = cursorY / scale - frameBottom
-    previewHeight = R.previewFrame:GetHeight() or 72
+    previewHeight = previewFrame:GetHeight() or 72
     textX = 18
     if R.previewText and R.previewText:GetLeft() then
         textX = R.previewText:GetLeft() - frameLeft
     end
     textY = previewHeight / 2
-    bestIndex = nil
-    bestDistance = nil
+    if R.previewText and R.previewText.GetCenter then
+        textCenterX, textCenterY = R.previewText:GetCenter()
+        if textCenterX and textCenterY then
+            textX = textCenterX - frameLeft - (R.previewText:GetWidth() or 0) / 2
+            textY = textCenterY - frameBottom
+        end
+    end
 
-    for index, rawAsset in ipairs(ImgSenderDB.assets or {}) do
+    for index, rawAsset in ipairs(assets) do
         if rawAsset.visible ~= false then
             asset = NormalizeAsset(rawAsset)
-            centerX = textX + asset.width / 2 + asset.offsetX
-            centerY = textY + asset.offsetY
+            left = textX + asset.offsetX
+            right = left + asset.width
+            top = textY + asset.offsetY + asset.height / 2
+            bottom = textY + asset.offsetY - asset.height / 2
+            centerX = (left + right) / 2
+            centerY = (top + bottom) / 2
             distance = (clickX - centerX) * (clickX - centerX) + (clickY - centerY) * (clickY - centerY)
-            if not bestDistance or distance < bestDistance then
+            if not nearestDistance or distance < nearestDistance then
+                nearestDistance = distance
+                nearestIndex = index
+            end
+            if clickX >= left and clickX <= right and clickY >= bottom and clickY <= top
+                and (not bestDistance or distance < bestDistance) then
                 bestDistance = distance
                 bestIndex = index
             end
@@ -1751,6 +1902,7 @@ function SelectPreviewAssetAtCursor(quiet)
         end
     end
 
+    bestIndex = bestIndex or nearestIndex
     if bestIndex then
         if LoadAssetIntoEditor(bestIndex) then
             if not quiet then
@@ -1773,17 +1925,31 @@ function StartPreviewDrag()
 end
 
 function HandlePreviewMouseWheel(_, delta)
+    local assets = ImgSenderDB.assets
+    local hoveredIndex
+
     if not delta or delta == 0 then
         return
     end
-    if ImgSenderDB.assets and #ImgSenderDB.assets > 0 and (not selectedAssetIndex or not ImgSenderDB.assets[selectedAssetIndex]) then
-        SelectPreviewAssetAtCursor(true)
+    if assets and #assets > 0 then
+        if not selectedAssetIndex or not assets[selectedAssetIndex] then
+            hoveredIndex = SelectPreviewAssetAtCursor(true)
+            if not hoveredIndex then
+                return
+            end
+        end
     end
     AdjustZoom(delta > 0 and 25 or -25)
 end
 
 function GetPayload()
-    return "version\t" .. GetImageText()
+    local pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
+    local sender = GetSenderDefinition(pocTypeKey)
+    local imageText = GetImageText()
+    if sender and sender.template then
+        return ExpandSenderTemplate(sender.template, imageText)
+    end
+    return imageText
 end
 
 function UpdatePayloadPanel()
@@ -1791,13 +1957,13 @@ function UpdatePayloadPanel()
         return
     end
 
-    imageText = GetImageText()
-    payloadText = GetPayload()
-    readinessLabel, readinessAccent, _, canSend, guidance = GetSendReadiness()
-    routeText, routeColor = GetChatPreviewRoute()
+    local imageText = GetImageText()
+    local payloadText = GetPayload()
+    local readinessLabel, readinessAccent, _, canSend, guidance = GetSendReadiness()
+    local routeText, routeColor = GetChatPreviewRoute()
     routeColor = routeColor or UI.borderSoft
-    visibleCount = GetVisibleMessageAssetCount()
-    totalCount = #(ImgSenderDB.assets or {})
+    local visibleCount = GetVisibleMessageAssetCount()
+    local totalCount = #(ImgSenderDB.assets or {})
     if totalCount == 0 and imageText ~= "" then
         totalCount = 1
     end
@@ -1835,7 +2001,7 @@ function UpdatePayloadPanel()
         R.payloadPanelMetrics:SetTextColor(UI.text.r, UI.text.g, UI.text.b, 0.88)
     end
     if R.payloadPanelMetricBar then
-        metricWidth = math.max(10, math.min(138, math.floor((#payloadText / 255) * 138 + 0.5)))
+        local metricWidth = math.max(10, math.min(138, math.floor((#payloadText / 255) * 138 + 0.5)))
         R.payloadPanelMetricBar:SetWidth(metricWidth)
         R.payloadPanelMetricBar:SetColorTexture(readinessAccent.r, readinessAccent.g, readinessAccent.b, 0.42)
     end
@@ -1887,9 +2053,9 @@ end
 
 function GetColorCode(color)
     color = color or {}
-    red = math.floor(ClampColorUnit(color.r) * 255 + 0.5)
-    green = math.floor(ClampColorUnit(color.g) * 255 + 0.5)
-    blue = math.floor(ClampColorUnit(color.b) * 255 + 0.5)
+    local red = math.floor(ClampColorUnit(color.r) * 255 + 0.5)
+    local green = math.floor(ClampColorUnit(color.g) * 255 + 0.5)
+    local blue = math.floor(ClampColorUnit(color.b) * 255 + 0.5)
     return string.format("|cff%02x%02x%02x", red, green, blue)
 end
 
@@ -1898,7 +2064,7 @@ function GetChatPreviewColor(channel, isAddonRoute)
         return CHAT_PREVIEW_FALLBACK_COLORS.ADDON
     end
 
-    chatColor = ChatTypeInfo and ChatTypeInfo[channel]
+    local chatColor = ChatTypeInfo and ChatTypeInfo[channel]
     if chatColor then
         return chatColor
     end
@@ -1907,18 +2073,17 @@ function GetChatPreviewColor(channel, isAddonRoute)
 end
 
 function GetChatPreviewRoute()
-    channel = ImgSenderDB.channel or DEFAULTS.channel
-    pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
-    target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
+    local channel = ImgSenderDB.channel or DEFAULTS.channel
+    local pocTypeKey = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
+    local sender = GetSenderDefinition(pocTypeKey)
+    local target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
 
-    if pocTypeKey ~= "mrt" then
-        route = "Addon: " .. GetPocTypeLabel(pocTypeKey)
-        if target ~= "" then
-            route = route .. " -> " .. target
-        end
-        return route, GetChatPreviewColor(channel, true)
+    if sender and sender.transport == "listener" then
+        return "Addon: " .. GetPocTypeLabel(pocTypeKey) .. " -> self", GetChatPreviewColor(channel, true)
     end
-
+    if sender and sender.transport ~= "template" then
+        return "Addon: " .. GetPocTypeLabel(pocTypeKey) .. (target ~= "" and (" -> " .. target) or " -> target required"), GetChatPreviewColor(channel, true)
+    end
     if channel == "WHISPER" and target ~= "" then
         return "Whisper -> " .. target, GetChatPreviewColor(channel)
     end
@@ -1950,16 +2115,12 @@ function UpdateChatPreviewChrome()
         return
     end
 
-    -- Name the destination above the preview so it is obvious where this goes.
-    route, routeColor = GetChatPreviewRoute()
-    routeColor = routeColor or UI.muted
     if R.previewRouteText then
-        R.previewRouteText:SetText(route or "")
-        R.previewRouteText:SetTextColor(routeColor.r, routeColor.g, routeColor.b, 0.95)
-        R.previewRouteText:Show()
+        R.previewRouteText:SetText("")
+        R.previewRouteText:Hide()
     end
     if R.previewRule then
-        R.previewRule:Show()
+        R.previewRule:Hide()
     end
     if R.previewRawText then
         R.previewRawText:SetText("")
@@ -1969,33 +2130,74 @@ function UpdateChatPreviewChrome()
 end
 
 function ApplyAssetTexture(texture, asset)
+    local normalized
+    local texWidth, texHeight
+    local textureValue, coordKey
+
     if not texture then
         return nil
     end
 
-    asset = NormalizeAsset(asset)
-    texWidth = asset.texWidth > 0 and asset.texWidth or asset.width
-    texHeight = asset.texHeight > 0 and asset.texHeight or asset.height
+    normalized = NormalizeAsset(asset)
+    texWidth = normalized.texWidth > 0 and normalized.texWidth or normalized.width
+    texHeight = normalized.texHeight > 0 and normalized.texHeight or normalized.height
 
-    texture:SetTexture(nil)
-    texture:SetTexture(GetTextureValue(asset.icon))
-    texture:SetVertexColor(asset.red / 255, asset.green / 255, asset.blue / 255)
-    texture:SetTexCoord(
-        asset.left / texWidth,
-        asset.right / texWidth,
-        asset.top / texHeight,
-        asset.bottom / texHeight
-    )
+    textureValue = GetTextureValue(normalized.icon)
+    if not texture._imgSenderTextureSet or texture._imgSenderTextureValue ~= textureValue
+        or (texture.GetTexture and texture:GetTexture() == nil) then
+        texture:SetTexture(nil)
+        texture:SetTexture(textureValue)
+        texture._imgSenderTextureSet = true
+        texture._imgSenderTextureValue = textureValue
+    end
 
-    return asset
+    if texture._imgSenderVertexRed ~= normalized.red
+        or texture._imgSenderVertexGreen ~= normalized.green
+        or texture._imgSenderVertexBlue ~= normalized.blue then
+        texture:SetVertexColor(normalized.red / 255, normalized.green / 255, normalized.blue / 255)
+        texture._imgSenderVertexRed = normalized.red
+        texture._imgSenderVertexGreen = normalized.green
+        texture._imgSenderVertexBlue = normalized.blue
+    end
+
+    coordKey = normalized.left .. ":" .. normalized.right .. ":" .. normalized.top .. ":" .. normalized.bottom .. ":" .. texWidth .. ":" .. texHeight
+    if texture._imgSenderCoordKey ~= coordKey then
+        texture:SetTexCoord(
+            normalized.left / texWidth,
+            normalized.right / texWidth,
+            normalized.top / texHeight,
+            normalized.bottom / texHeight
+        )
+        texture._imgSenderCoordKey = coordKey
+    end
+
+    return normalized
 end
 
 function RefreshCanvasPreview()
+    RefreshPreviewSelection()
+    if R.canvasFrame and not R.canvasFrame:IsShown() then return end
+    local assets = ImgSenderDB.assets
+    local sourceAsset
+    local asset
+    local maxCanvasSize, largestSide, scale
+    local displayWidth, displayHeight, offsetX, offsetY
+    local canvasAccent, resizeOverlayActive
+    local rulerAlpha, guideAlpha, crossAlpha
+    local handleAlpha, handleSize, prefix
+
     if not R.canvasTexture then
         return
     end
 
-    sourceAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] or ImgSenderDB
+    if selectedAssetIndex and assets and assets[selectedAssetIndex] then
+        sourceAsset = assets[selectedAssetIndex]
+    else
+        if selectedAssetIndex then
+            selectedAssetIndex = nil
+        end
+        sourceAsset = ImgSenderDB
+    end
     asset = ApplyAssetTexture(R.canvasTexture, sourceAsset)
     if not asset then
         return
@@ -2153,9 +2355,9 @@ function UpdateTintWell()
         return
     end
 
-    red = ClampColor(ImgSenderDB.iconRed)
-    green = ClampColor(ImgSenderDB.iconGreen)
-    blue = ClampColor(ImgSenderDB.iconBlue)
+    local red = ClampColor(ImgSenderDB.iconRed)
+    local green = ClampColor(ImgSenderDB.iconGreen)
+    local blue = ClampColor(ImgSenderDB.iconBlue)
     R.tintSwatch:SetColorTexture(red / 255, green / 255, blue / 255)
 
     if R.tintSwatchFrame then
@@ -2195,10 +2397,10 @@ function ValidateNumberField(editBox, title, minValue, maxValue, suffix)
         return true
     end
 
-    fieldText = strtrim(editBox:GetText() or "")
-    fieldValue = tonumber(fieldText)
-    fieldValid = fieldValue ~= nil and fieldValue >= minValue and fieldValue <= maxValue
-    fieldSuffix = suffix or ""
+    local fieldText = strtrim(editBox:GetText() or "")
+    local fieldValue = tonumber(fieldText)
+    local fieldValid = fieldValue ~= nil and fieldValue >= minValue and fieldValue <= maxValue
+    local fieldSuffix = suffix or ""
 
     if fieldValid then
         SetFieldValidation(editBox, true, title, title .. " accepts " .. minValue .. "-" .. maxValue .. fieldSuffix .. ".")
@@ -2214,8 +2416,8 @@ function UpdateImageFieldValidation()
         return true
     end
 
-    validationOk = true
-    iconText = strtrim(R.iconBox:GetText() or "")
+    local validationOk = true
+    local iconText = strtrim(R.iconBox:GetText() or "")
     if iconText == "" then
         validationOk = false
         SetFieldValidation(R.iconBox, false, "Icon missing", "Enter a texture path or FileData ID before sending.")
@@ -2259,6 +2461,14 @@ function IsImageFieldStateValid()
     return true, "Image fields are valid."
 end
 
+function SyncEditorField(editBox, value, force)
+    if not editBox or (not force and editBox:HasFocus()) then return end
+    local text = tostring(value or "")
+    if editBox:GetText() ~= text then
+        editBox:SetText(text)
+    end
+end
+
 function RefreshPreview()
     if not R.previewText then
         return
@@ -2274,31 +2484,15 @@ function RefreshPreview()
     UpdateChatPreviewChrome()
     RefreshCanvasPreview()
     UpdateInspectorChips()
-    UpdateStudioHud()
-
-    if R.iconBox and not R.iconBox:HasFocus() then
-        R.iconBox:SetText(tostring(ImgSenderDB.icon or ""))
-    end
-
-    if R.widthBox and not R.widthBox:HasFocus() then
-        R.widthBox:SetText(tostring(ClampIconSize(ImgSenderDB.iconWidth)))
-    end
-
-    if R.heightBox and not R.heightBox:HasFocus() then
-        R.heightBox:SetText(tostring(ClampIconSize(ImgSenderDB.iconHeight)))
-    end
-
-    if R.offsetXBox and not R.offsetXBox:HasFocus() then
-        R.offsetXBox:SetText(tostring(ClampOffset(ImgSenderDB.iconOffsetX)))
-    end
-
-    if R.offsetYBox and not R.offsetYBox:HasFocus() then
-        R.offsetYBox:SetText(tostring(ClampOffset(ImgSenderDB.iconOffsetY)))
-    end
-
-    if R.zoomBox and not R.zoomBox:HasFocus() then
-        R.zoomBox:SetText(tostring(ClampZoom(ImgSenderDB.iconZoom)))
-    end
+    R.synchronizingFields = true
+    SyncEditorField(R.iconBox, ImgSenderDB.icon)
+    SyncEditorField(R.widthBox, ClampIconSize(ImgSenderDB.iconWidth))
+    SyncEditorField(R.heightBox, ClampIconSize(ImgSenderDB.iconHeight))
+    SyncEditorField(R.offsetXBox, ClampOffset(ImgSenderDB.iconOffsetX))
+    SyncEditorField(R.offsetYBox, ClampOffset(ImgSenderDB.iconOffsetY))
+    SyncEditorField(R.zoomBox, ClampZoom(ImgSenderDB.iconZoom))
+    SyncEditorField(R.targetBox, ImgSenderDB.target)
+    R.synchronizingFields = false
 
     if UpdateTransformButtons then
         UpdateTransformButtons()
@@ -2314,10 +2508,6 @@ function RefreshPreview()
         UpdateTintPresetButtons()
     end
 
-    if R.targetBox and not R.targetBox:HasFocus() then
-        R.targetBox:SetText(ImgSenderDB.target or "")
-    end
-
     if R.targetLabel then
         if ImgSenderDB.channel == "CHANNEL" then
             R.targetLabel:SetText("Channel #")
@@ -2327,6 +2517,7 @@ function RefreshPreview()
     end
 
     UpdateImageFieldValidation()
+    UpdateStudioHud()
 end
 
 function GetStatusStyle(red, green, blue)
@@ -2350,12 +2541,15 @@ function SetStatus(message, red, green, blue)
         return
     end
 
-    statusAccent = GetStatusStyle(red, green, blue)
+    local statusAccent = GetStatusStyle(red, green, blue)
     R.statusText:SetText(ClipChipText(message or "", 90))
     R.statusText:SetTextColor(statusAccent.r, statusAccent.g, statusAccent.b, message and message ~= "" and 0.95 or 0.5)
 end
 
 function SaveIcon(icon)
+    local asset
+    local selectedAsset
+
     if not icon or icon == "" then
         return
     end
@@ -2363,9 +2557,10 @@ function SaveIcon(icon)
     pickerSelectionSuppressed = false
     asset = GetAssetFromBoxes()
     asset.icon = GetCompactTextureValue(icon)
-    if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
-        asset.visible = ImgSenderDB.assets[selectedAssetIndex].visible ~= false
-        asset.locked = ImgSenderDB.assets[selectedAssetIndex].locked == true
+    selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
+    if selectedAsset then
+        asset.visible = selectedAsset.visible ~= false
+        asset.locked = selectedAsset.locked == true
         ImgSenderDB.assets[selectedAssetIndex] = SaveDraftAsset(asset)
     else
         SaveDraftAsset(asset)
@@ -2376,6 +2571,10 @@ function SaveIcon(icon)
 end
 
 function AddCustomIcon()
+    local asset
+    local icon
+    local iconKey
+
     ImgSenderDB.icons = ImgSenderDB.icons or {}
     asset = SaveDraftAsset(GetAssetFromBoxes())
     icon = asset.icon
@@ -2394,11 +2593,15 @@ function AddCustomIcon()
     end
 
     searchPage = 1
+    InvalidatePickerResults()
     UpdateSearchResults()
     SetStatus("Icon saved to the front of the grid.", 0.35, 1, 0.35)
 end
 
 function RemoveCustomIcon()
+    local asset
+    local iconKey
+
     ImgSenderDB.icons = ImgSenderDB.icons or {}
     asset = GetAssetFromBoxes()
     iconKey = Normalize(asset.icon)
@@ -2407,6 +2610,7 @@ function RemoveCustomIcon()
         if Normalize(savedIcon) == iconKey then
             table.remove(ImgSenderDB.icons, index)
             searchPage = 1
+            InvalidatePickerResults()
             UpdateSearchResults()
             SetStatus("Icon removed from your saved icons.", 0.35, 1, 0.35)
             return
@@ -2501,10 +2705,19 @@ function PulseAssetSlot(index, accent)
 end
 
 function UpdateAssetButtons()
-    assetCount = #(ImgSenderDB.assets or {})
-    if assetCount > 0 and (not selectedAssetIndex or not ImgSenderDB.assets[selectedAssetIndex]) then
+    local assets = ImgSenderDB.assets or {}
+    local assetCount = #assets
+    local visibleCount, selectedAsset, pendingLayerEdits
+    local asset, railColor, cornerAlpha
+    local stateColor, stateAlpha
+    local layerCount, selectedLocked, fieldsValid, fieldGuidance
+    local editEnabled, commitEnabled
+
+    if assetCount == 0 then
+        selectedAssetIndex = nil
+    elseif not selectedAssetIndex or not assets[selectedAssetIndex] then
         selectedAssetIndex = 1
-        SaveDraftAsset(ImgSenderDB.assets[selectedAssetIndex])
+        SaveDraftAsset(assets[selectedAssetIndex])
     end
     if R.assetCountText then
         visibleCount = GetVisibleMessageAssetCount()
@@ -2535,7 +2748,7 @@ function UpdateAssetButtons()
     RefreshSavedMessageDropdown()
 
     if R.layerSummaryText then
-        selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
+        selectedAsset = selectedAssetIndex and assets[selectedAssetIndex]
         pendingLayerEdits = HasPendingLayerEdits()
         R.layerSummaryText:SetText((pendingLayerEdits and "* " or "") .. GetLayerSummaryText(selectedAsset or ImgSenderDB, selectedAsset and selectedAssetIndex or nil))
         if pendingLayerEdits then
@@ -2557,7 +2770,7 @@ function UpdateAssetButtons()
     end
 
     for index, button in ipairs(assetButtons) do
-        asset = ImgSenderDB.assets and ImgSenderDB.assets[index]
+        asset = assets[index]
         button.assetIndex = index
         if asset then
             asset = NormalizeAsset(asset)
@@ -2589,34 +2802,9 @@ function UpdateAssetButtons()
                 end
             end
             if button.stateBadge then
-                stateText = nil
-                stateAccent = UI.accent
-                if selectedAssetIndex == index and HasPendingLayerEdits() then
-                    stateText = "MOD"
-                    stateAccent = UI.accent
-                elseif asset.visible == false then
-                    stateText = "H"
-                    stateAccent = UI.danger
-                elseif asset.locked then
-                    stateText = "L"
-                    stateAccent = UI.accent2
-                elseif selectedAssetIndex == index then
-                    stateText = "SEL"
-                    stateAccent = UI.accent
-                end
-                if stateText then
-                    button.stateBadge:SetText(stateText)
-                    button.stateBadge:SetTextColor(1, 1, 1, 0.96)
-                    button.stateBadge:Show()
-                    if button.stateBadgeBg then
-                        button.stateBadgeBg:SetColorTexture(stateAccent.r, stateAccent.g, stateAccent.b, 0.82)
-                        button.stateBadgeBg:Show()
-                    end
-                else
-                    button.stateBadge:Hide()
-                    if button.stateBadgeBg then
-                        button.stateBadgeBg:Hide()
-                    end
+                button.stateBadge:Hide()
+                if button.stateBadgeBg then
+                    button.stateBadgeBg:Hide()
                 end
             end
             if button.stackRail then
@@ -2649,17 +2837,7 @@ function UpdateAssetButtons()
                 end
             end
             if button.transformLabel then
-                if asset.zoom ~= 100 or asset.transform ~= "normal" then
-                    transformText = asset.zoom ~= 100 and (asset.zoom .. "%") or GetTransformShortLabel(asset.transform)
-                    if asset.transform ~= "normal" and asset.zoom ~= 100 then
-                        transformText = asset.zoom .. " " .. GetTransformShortLabel(asset.transform)
-                    end
-                    button.transformLabel:SetText(transformText)
-                    button.transformLabel:SetTextColor(asset.transform ~= "normal" and UI.accent2.r or UI.muted.r, asset.transform ~= "normal" and UI.accent2.g or UI.muted.g, asset.transform ~= "normal" and UI.accent2.b or UI.muted.b, asset.visible ~= false and 0.9 or 0.42)
-                    button.transformLabel:Show()
-                else
-                    button.transformLabel:Hide()
-                end
+                button.transformLabel:Hide()
             end
             if button.emptyLabel then
                 button.emptyLabel:Hide()
@@ -2692,9 +2870,12 @@ function UpdateAssetButtons()
                 HideAssetSlotSelection(button)
             end
         else
-            button.texture:SetTexture(nil)
-            button.texture:SetVertexColor(1, 1, 1, 1)
-            button.texture:SetTexCoord(0, 1, 0, 1)
+            if button.texture:GetTexture() ~= nil then
+                button.texture:SetTexture(nil)
+            end
+            button.texture._imgSenderTextureSet = nil
+            button.texture._imgSenderVertexRed = nil
+            button.texture._imgSenderCoordKey = nil
             button.texture:SetAlpha(1)
             button.label:SetText(index)
             button.label:SetTextColor(1, 1, 1, 1)
@@ -2762,12 +2943,12 @@ function UpdateAssetButtons()
         end
     end
 
-    selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
-    layerCount = #(ImgSenderDB.assets or {})
-    selectedLocked = false
+    selectedAsset = selectedAssetIndex and assets[selectedAssetIndex]
+    layerCount = assetCount
+    selectedLocked = IsSelectedAssetLocked()
 
-    SetButtonEnabledState(R.duplicateLayerButton, selectedAsset and layerCount < MAX_MESSAGE_IMAGES)
-    SetButtonEnabledState(R.deleteLayerButton, selectedAsset ~= nil)
+    SetButtonEnabledState(R.duplicateLayerButton, selectedAsset ~= nil and not selectedLocked and layerCount < MAX_MESSAGE_IMAGES)
+    SetButtonEnabledState(R.deleteLayerButton, selectedAsset ~= nil and not selectedLocked)
 
     fieldsValid, fieldGuidance = IsImageFieldStateValid()
     pendingLayerEdits = HasPendingLayerEdits()
@@ -2840,7 +3021,7 @@ function UpdateAssetButtons()
 end
 
 function LoadAssetIntoEditor(index)
-    asset = ImgSenderDB.assets and ImgSenderDB.assets[index]
+    local asset = ImgSenderDB.assets and ImgSenderDB.assets[index]
     if not asset then
         return false
     end
@@ -2851,7 +3032,7 @@ function LoadAssetIntoEditor(index)
     selectedAssetIndex = index
     SaveDraftAsset(asset)
     RefreshPreview()
-    UpdateAssetButtons()
+    UpdateSearchResults()
     PulseAssetSlot(index, UI.accent)
     SetStatus("Editing image " .. index .. ".", 0.35, 1, 0.35)
     return true
@@ -3013,7 +3194,10 @@ function HandleFrameKeyUp(self, key)
 end
 
 function DeleteSelectedAsset()
-    if not selectedAssetIndex or not ImgSenderDB.assets or not ImgSenderDB.assets[selectedAssetIndex] then
+    local assets = ImgSenderDB.assets
+    local removedIndex
+
+    if not selectedAssetIndex or not assets or not assets[selectedAssetIndex] then
         SetStatus("Select an image slot first.", 1, 0.75, 0.2)
         return
     end
@@ -3023,38 +3207,40 @@ function DeleteSelectedAsset()
 
     removedIndex = selectedAssetIndex
     PushEditorHistory("Delete")
-    table.remove(ImgSenderDB.assets, removedIndex)
+    table.remove(assets, removedIndex)
 
-    if #ImgSenderDB.assets > 0 then
-        selectedAssetIndex = math.min(removedIndex, #ImgSenderDB.assets)
-        SaveDraftAsset(ImgSenderDB.assets[selectedAssetIndex])
+    if #assets > 0 then
+        selectedAssetIndex = math.min(removedIndex, #assets)
+        SaveDraftAsset(assets[selectedAssetIndex])
     else
         selectedAssetIndex = nil
     end
 
     RefreshPreview()
-    UpdateAssetButtons()
+    UpdateSearchResults()
     SetStatus("Deleted image " .. removedIndex .. ".", 0.35, 1, 0.35)
 end
 
 function DuplicateSelectedAsset()
-    ImgSenderDB.assets = ImgSenderDB.assets or {}
-    if #ImgSenderDB.assets >= MAX_MESSAGE_IMAGES then
+    local assets = ImgSenderDB.assets or {}
+    local sourceIndex, source, asset, insertIndex
+
+    ImgSenderDB.assets = assets
+    if #assets >= MAX_MESSAGE_IMAGES then
         SetStatus("Message already has " .. MAX_MESSAGE_IMAGES .. " images.", 1, 0.75, 0.2)
         return
     end
 
     sourceIndex = selectedAssetIndex
-    source = sourceIndex and ImgSenderDB.assets[sourceIndex] or GetAssetFromBoxes()
+    source = sourceIndex and assets[sourceIndex]
     if not source then
-        SetStatus("Nothing to duplicate.", 1, 0.75, 0.2)
+        SetStatus("Select an image slot first.", 1, 0.75, 0.2)
         return
     end
-
     asset = NormalizeAsset(source)
     insertIndex = sourceIndex and (sourceIndex + 1) or (#ImgSenderDB.assets + 1)
     PushEditorHistory("Duplicate")
-    table.insert(ImgSenderDB.assets, insertIndex, asset)
+    table.insert(assets, insertIndex, asset)
     selectedAssetIndex = insertIndex
     SaveDraftAsset(asset)
     RefreshPreview()
@@ -3253,8 +3439,10 @@ function ToggleAssetSlotLock(index)
 end
 
 function HandleAssetSlotClick(index, mouseButton)
-    ImgSenderDB.assets = ImgSenderDB.assets or {}
-    asset = ImgSenderDB.assets[index]
+    local assets = ImgSenderDB.assets or {}
+    local asset = assets[index]
+
+    ImgSenderDB.assets = assets
 
     if not asset then
         if mouseButton == "LeftButton" then
@@ -3267,6 +3455,8 @@ function HandleAssetSlotClick(index, mouseButton)
 end
 
 function ResetAssetOptions()
+    local currentIcon, asset
+
     if RejectLockedLayerEdit("reset") then
         return
     end
@@ -3284,7 +3474,7 @@ function ResetAssetOptions()
         red = DEFAULTS.iconRed,
         green = DEFAULTS.iconGreen,
         blue = DEFAULTS.iconBlue,
-        visible = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] and ImgSenderDB.assets[selectedAssetIndex].visible ~= false,
+         visible = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] and ImgSenderDB.assets[selectedAssetIndex].visible ~= false,
     })
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
         ImgSenderDB.assets[selectedAssetIndex] = asset
@@ -3377,7 +3567,7 @@ function SetAssetTransform(transform, historyLabel)
     ImgSenderDB.iconTransform = transform
     ImgSenderDB.iconRotation = ImgSenderDB.iconTransform
 
-    asset = SaveDraftAsset(GetAssetFromBoxes())
+    local asset = SaveDraftAsset(GetAssetFromBoxes())
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
         ImgSenderDB.assets[selectedAssetIndex] = asset
     end
@@ -3398,7 +3588,7 @@ function SetDraftTint(red, green, blue, historyLabel, skipHistory)
     ImgSenderDB.iconGreen = ClampColor(green)
     ImgSenderDB.iconBlue = ClampColor(blue)
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
-        asset = NormalizeAsset(ImgSenderDB.assets[selectedAssetIndex])
+        local asset = NormalizeAsset(ImgSenderDB.assets[selectedAssetIndex])
         asset.red = ImgSenderDB.iconRed
         asset.green = ImgSenderDB.iconGreen
         asset.blue = ImgSenderDB.iconBlue
@@ -3414,21 +3604,31 @@ function OpenTintColorPicker()
         return
     end
 
-    previousRed = ClampColor(ImgSenderDB.iconRed)
-    previousGreen = ClampColor(ImgSenderDB.iconGreen)
-    previousBlue = ClampColor(ImgSenderDB.iconBlue)
+    local previousRed = ClampColor(ImgSenderDB.iconRed)
+    local previousGreen = ClampColor(ImgSenderDB.iconGreen)
+    local previousBlue = ClampColor(ImgSenderDB.iconBlue)
+    local tintIndex = selectedAssetIndex
+    local tintAsset = tintIndex and ImgSenderDB.assets[tintIndex]
     PushEditorHistory("Tint")
 
-    function OnColorChanged()
-        red, green, blue = ColorPickerFrame:GetColorRGB()
-        SetDraftTint(red * 255, green * 255, blue * 255, nil, true)
+    -- The picker is modeless; switching messages must not tint a different image.
+    local function ApplyPickerTint(red, green, blue)
+        if selectedAssetIndex ~= tintIndex then return end
+        if tintIndex and ImgSenderDB.assets[tintIndex] ~= tintAsset then return end
+        SetDraftTint(red, green, blue, nil, true)
+        tintAsset = tintIndex and ImgSenderDB.assets[tintIndex]
     end
 
-    function OnColorCancelled()
-        SetDraftTint(previousRed, previousGreen, previousBlue, nil, true)
+    local function OnColorChanged()
+        local red, green, blue = ColorPickerFrame:GetColorRGB()
+        ApplyPickerTint(red * 255, green * 255, blue * 255)
     end
 
-    info = {
+    local function OnColorCancelled()
+        ApplyPickerTint(previousRed, previousGreen, previousBlue)
+    end
+
+    local info = {
         r = previousRed / 255,
         g = previousGreen / 255,
         b = previousBlue / 255,
@@ -3458,32 +3658,475 @@ function ApplyTintPreset(preset)
     SetStatus("Filter set to " .. preset.label .. ".", 0.35, 1, 0.35)
 end
 
-function GetPickerIcons()
-    results = {}
-    seen = {}
+-- Icon catalog.
+--
+-- The client can list every icon it ships, but only as file IDs: nothing in the
+-- API turns an ID back into "Spell_Holy_PowerInfusion". IconCatalog.lua carries
+-- the names, the client carries the truth about this build, and the two are
+-- merged here. Names this build does not have are dropped rather than shown as
+-- blank tiles, and IDs the catalog has never heard of are still listed, so a
+-- catalog one patch behind loses labels but never hides icons.
+ICON_CATALOG_CHUNKS_PER_TICK = 1
+ICON_SEARCH_DEBOUNCE = 0.15
 
-    function AddResult(name, path, source, group)
+function GetClientIconIDs()
+    local enumerated = {}
+    local enumerator
+    local enumeratorName
+    for _, name in ipairs(CLIENT_ICON_ENUMERATOR_NAMES) do
+        enumeratorName = name
+        enumerator = _G[enumeratorName]
+        if type(enumerator) == "function" then
+            pcall(enumerator, enumerated)
+        end
+    end
+
+    local ids = {}
+    local found = 0
+    local value
+    for _, value in ipairs(enumerated) do
+        if type(value) == "number" and value > 0 and not ids[value] then
+            ids[value] = true
+            found = found + 1
+        end
+    end
+
+    if found == 0 then
+        return nil
+    end
+    return ids
+end
+
+function ResolveIconNameID(name)
+    if type(GetFileIDFromPath) ~= "function" then
+        return nil
+    end
+
+    ok, fileID = pcall(GetFileIDFromPath, "Interface\\Icons\\" .. name)
+    if ok and type(fileID) == "number" and fileID > 0 then
+        return fileID
+    end
+    return nil
+end
+
+function GetIconCatalogProgress()
+    local total
+    if catalogState == "ready" then
+        return 1
+    end
+    if catalogState ~= "building" or type(ImgSenderIconCatalog) ~= "table" then
+        return 0
+    end
+
+    total = #ImgSenderIconCatalog.chunks
+    if total == 0 then
+        return 1
+    end
+    return math.min(1, catalogChunkIndex / total)
+end
+
+function StartIconCatalogBuild()
+    local catalog
+    local chunks
+    if catalogState == "building" or catalogState == "ready" then
+        return
+    end
+
+    catalog = ImgSenderIconCatalog
+    chunks = catalog and catalog.chunks
+    if type(catalog) ~= "table" or type(chunks) ~= "table" then
+        catalogState = "unavailable"
+        return
+    end
+
+    catalogState = "building"
+    catalogNames = {}
+    catalogSearch = {}
+    catalogIds = {}
+    catalogCount = 0
+    catalogChunkIndex = 0
+    catalogClientIDs = GetClientIconIDs()
+    catalogClaimed = catalogClientIDs and {} or nil
+    catalogProgressPercent = -1
+
+    -- Parsing thirty thousand names in one go is a visible hitch, so it is
+    -- spread over frames. The picker stays usable while it fills in.
+    if C_Timer and C_Timer.NewTicker then
+        catalogTicker = C_Timer.NewTicker(0, StepIconCatalogBuild)
+    else
+        while catalogState == "building" do
+            StepIconCatalogBuild()
+        end
+    end
+end
+
+function StepIconCatalogBuild()
+    local chunks = ImgSenderIconCatalog and ImgSenderIconCatalog.chunks
+    local chunk
+    local progressPercent
+    for _ = 1, ICON_CATALOG_CHUNKS_PER_TICK do
+        catalogChunkIndex = catalogChunkIndex + 1
+        chunk = chunks and chunks[catalogChunkIndex]
+        if not chunk then
+            FinishIconCatalogBuild()
+            return
+        end
+        ParseIconCatalogChunk(chunk)
+    end
+
+    if chunks and catalogChunkIndex >= #chunks then
+        FinishIconCatalogBuild()
+        return
+    end
+
+    progressPercent = math.floor(GetIconCatalogProgress() * 100)
+    if progressPercent ~= catalogProgressPercent then
+        catalogProgressPercent = progressPercent
+        UpdatePickerBadge()
+        UpdatePickerEmptyState()
+    end
+end
+
+function ParseIconCatalogChunk(chunk)
+    for fileID, name in chunk:gmatch("(%d+);([^\r\n]+)") do
+        AddIconCatalogEntry(tonumber(fileID), name)
+    end
+end
+
+function AddIconCatalogEntry(fileID, name)
+    local resolvedFileID
+    if catalogClientIDs then
+        if not catalogClientIDs[fileID] then
+            -- The shipped ID can be stale while the name is still good.
+            resolvedFileID = ResolveIconNameID(name)
+            if not resolvedFileID or not catalogClientIDs[resolvedFileID] then
+                return
+            end
+            fileID = resolvedFileID
+        end
+        if catalogClaimed[fileID] then
+            return
+        end
+        catalogClaimed[fileID] = true
+    end
+
+    catalogCount = catalogCount + 1
+    catalogNames[catalogCount] = name
+    catalogIds[catalogCount] = fileID
+    catalogSearch[catalogCount] = Normalize(name)
+end
+
+function FinishIconCatalogBuild()
+    local unnamed
+    local fileID
+    if catalogTicker then
+        catalogTicker:Cancel()
+        catalogTicker = nil
+    end
+
+    -- Icons this build ships that the catalog cannot name are still usable; they
+    -- just go in under their file ID.
+    if catalogClientIDs then
+        unnamed = {}
+        for fileID in pairs(catalogClientIDs) do
+            if not catalogClaimed[fileID] then
+                unnamed[#unnamed + 1] = fileID
+            end
+        end
+        table.sort(unnamed)
+        for _, fileID in ipairs(unnamed) do
+            catalogCount = catalogCount + 1
+            catalogNames[catalogCount] = "Icon " .. fileID
+            catalogIds[catalogCount] = fileID
+            catalogSearch[catalogCount] = tostring(fileID)
+        end
+    end
+
+    catalogClientIDs = nil
+    catalogClaimed = nil
+    catalogState = "ready"
+    catalogProgressPercent = 100
+    InvalidatePickerResults()
+
+    if R.frame then
+        UpdateSearchResults()
+    end
+end
+
+-- Search.
+
+function InvalidatePickerResults()
+    pickerResultsDirty = true
+end
+
+function GetIconKey(path)
+    local cached
+    local compact
+    if path == nil or path == "" then
+        return nil
+    end
+
+    cached = iconKeyCache[path]
+    if cached ~= nil and (type(cached) == "number" or type(GetFileIDFromPath) ~= "function") then
+        return cached
+    end
+
+    compact = GetCompactTextureValue(path)
+    if type(compact) == "number" then
+        iconKeyCache[path] = compact
+        return compact
+    end
+
+    cached = Normalize(compact)
+    -- Do not retain an unresolved path while the client API is unavailable;
+    -- it may become a numeric file ID after login or a reload.
+    if type(GetFileIDFromPath) ~= "function" then
+        iconKeyCache[path] = cached
+    end
+    return cached
+end
+
+function TokenizeIconQuery(query)
+    local tokens = {}
+    for token in Normalize(query):gmatch("%S+") do
+        tokens[#tokens + 1] = token
+    end
+    return tokens
+end
+
+-- Every token has to appear somewhere, which is what lets "power infusion"
+-- find Spell_Holy_PowerInfusion. The rank only describes where the first token
+-- landed: the whole name, the start of the name, the start of a word, anywhere.
+ICON_MATCH_RANKS = 4
+
+function ScoreIconMatch(text, tokens)
+    local rank = ICON_MATCH_RANKS
+    local position
+    local index
+    local token
+    for index, token in ipairs(tokens) do
+        position = text:find(token, 1, true)
+        if not position then
+            return nil
+        end
+        if index == 1 then
+            if text == token then
+                rank = 1
+            elseif position == 1 then
+                rank = 2
+            elseif text:sub(position - 1, position - 1) == " " then
+                rank = 3
+            end
+        end
+    end
+    return rank
+end
+
+function GetPickerSearchText(name, path)
+    local cacheKey
+    local cached
+    if path == nil or path == "" then
+        return Normalize(name)
+    end
+
+    cacheKey = tostring(name or "") .. "\031" .. tostring(path)
+    cached = pickerSearchTextCache[cacheKey]
+    if cached == nil then
+        cached = Normalize(tostring(name or "") .. " " .. tostring(path))
+        pickerSearchTextCache[cacheKey] = cached
+    end
+    return cached
+end
+
+function SetPickerQuery(query)
+    local normalizedQuery
+    query = tostring(query or "")
+    if query == pickerQuery then
+        return
+    end
+
+    pickerQuery = query
+    searchPage = 1
+    InvalidatePickerResults()
+    normalizedQuery = strtrim(query)
+    if normalizedQuery ~= "" then
+        StartIconCatalogBuild()
+    end
+    UpdateSearchResults()
+end
+
+-- Typing is faster than a thirty thousand name sweep, so the sweep waits for a
+-- pause in the typing rather than running on every keystroke.
+function QueueIconSearch(query)
+    pickerQueryPending = tostring(query or "")
+    if not C_Timer or not C_Timer.After then
+        SetPickerQuery(pickerQueryPending)
+        return
+    end
+    if pickerQueryTimerActive then
+        return
+    end
+
+    pickerQueryTimerActive = true
+    C_Timer.After(ICON_SEARCH_DEBOUNCE, function()
+        pickerQueryTimerActive = false
+        SetPickerQuery(pickerQueryPending)
+    end)
+end
+
+function ResolvePickerResult(result)
+    if type(result) == "number" then
+        return catalogNames[result], catalogIds[result], "catalog", "catalog"
+    end
+    return result.name, result.path, result.source, result.group
+end
+
+function GetIconPageCount()
+    return math.max(1, math.ceil(#searchResults / math.max(1, R.gridCapacity or #resultButtons or 1)))
+end
+
+function StepIconPage(step)
+    target = math.min(GetIconPageCount(), math.max(1, searchPage + step))
+    if target == searchPage then
+        return
+    end
+
+    searchPage = target
+    UpdateSearchResults()
+end
+
+function FormatIconCount(value)
+    text = tostring(value)
+    while true do
+        text, replaced = text:gsub("^(%d+)(%d%d%d)", "%1,%2")
+        if replaced == 0 then
+            return text
+        end
+    end
+end
+
+-- Results are a mixed list on purpose: saved and library icons are tables, and
+-- catalog icons are plain indexes into the parallel catalog arrays. Thirty
+-- thousand throwaway tables per search is the thing worth avoiding here.
+function GetPickerIcons()
+    local results = searchResults
+    local oldResultCount = #results
+    local tokens = TokenizeIconQuery(pickerQuery)
+    local searching = #tokens > 0
+    local seenGeneration
+    local function AddResult(name, path, source, group)
+        local key
         if path == nil or path == "" then
             return
         end
-        key = Normalize(path)
-        if seen[key] then
+        key = GetIconKey(path)
+        if key ~= nil and pickerSeen[key] == seenGeneration then
             return
         end
-        seen[key] = true
-        results[#results + 1] = { name = name, path = path, source = source, group = group or "other" }
+        if searching and not ScoreIconMatch(GetPickerSearchText(name, path), tokens) then
+            return
+        end
+        if key ~= nil then
+            pickerSeen[key] = seenGeneration
+        end
+        results[#results + 1] = {
+            name = name,
+            path = path,
+            source = source,
+            group = group or "catalog",
+        }
     end
 
-    if pickerMode == "all" or pickerMode == "other" then
+    for index = 1, oldResultCount do
+        results[index] = nil
+    end
+    pickerSeenGeneration = pickerSeenGeneration + 1
+    if pickerSeenGeneration >= 2147483647 then
+        pickerSeen = {}
+        pickerSeenGeneration = 1
+    end
+    seenGeneration = pickerSeenGeneration
+
+    -- A pasted file ID or texture path is an answer in itself, so the box also
+    -- reaches icons by address rather than by name.
+    if searching then
+        local typed = strtrim(pickerQuery)
+        local typedValue = GetTextureValue(typed)
+        local typedKey
+        if type(typedValue) == "number" then
+            typedKey = GetIconKey(typedValue)
+            if typedKey ~= nil then
+                pickerSeen[typedKey] = seenGeneration
+            end
+            results[#results + 1] = {
+                name = "File ID " .. typedValue,
+                path = typedValue,
+                source = "direct",
+                group = "direct",
+            }
+        elseif typed:find("[/\\]") then
+            typedKey = GetIconKey(typed)
+            if typedKey ~= nil then
+                pickerSeen[typedKey] = seenGeneration
+            end
+            results[#results + 1] = {
+                name = typed,
+                path = typed,
+                source = "direct",
+                group = "direct",
+            }
+        end
+    end
+
+    -- Saved icons lead the grid under All. They used to be listed under Other
+    -- as well, which is where the Save Icon button quietly sent them; with that
+    -- tab gone they are where somebody would look for them anyway.
+    if pickerMode == "all" then
         for index, icon in ipairs(ImgSenderDB.icons or {}) do
-            AddResult("Saved " .. index, icon, "saved", "other")
+            AddResult("Saved " .. index, icon, "saved", "saved")
         end
     end
 
     for _, icon in ipairs(ICON_LIBRARY) do
-        group = InferPickerGroup(icon)
+        local group = GetIconGroup(icon)
         if pickerMode == "all" or pickerMode == group then
             AddResult(icon.name, icon.path, "library", group)
+        end
+    end
+
+    -- The curated groups stay curated; the whole game catalog lives under All.
+    if pickerMode == "all" and catalogCount > 0 then
+        if searching then
+            local rank
+            local index
+            local score
+            local bucket
+            local rankCounts = pickerRankCounts
+            for rank = 1, ICON_MATCH_RANKS do
+                rankCounts[rank] = 0
+            end
+
+            for index = 1, catalogCount do
+                score = ScoreIconMatch(catalogSearch[index], tokens)
+                if score and pickerSeen[catalogIds[index]] ~= seenGeneration then
+                    bucket = pickerRankBuckets[score]
+                    rankCounts[score] = rankCounts[score] + 1
+                    bucket[rankCounts[score]] = index
+                end
+            end
+
+            for rank = 1, ICON_MATCH_RANKS do
+                bucket = pickerRankBuckets[rank]
+                for index = 1, rankCounts[rank] do
+                    results[#results + 1] = bucket[index]
+                end
+            end
+        else
+            for index = 1, catalogCount do
+                if pickerSeen[catalogIds[index]] ~= seenGeneration then
+                    results[#results + 1] = index
+                end
+            end
         end
     end
 
@@ -3528,18 +4171,74 @@ function SetPickerMode(mode)
 
     pickerMode = mode
     searchPage = 1
+    InvalidatePickerResults()
+    if mode == "all" then
+        StartIconCatalogBuild()
+    end
     UpdatePickerModeButtons()
     UpdateSearchResults()
 end
 
 function GetPickerEmptyText()
+    if catalogState == "building" then
+        return "Reading the icon catalog, " .. math.floor(GetIconCatalogProgress() * 100) .. "% done."
+    end
+
+    if strtrim(pickerQuery) ~= "" then
+        if pickerMode ~= "all" then
+            return "Nothing in " .. GetPickerGroupLabel(pickerMode) .. " matches that. Click All to search every icon in the game."
+        end
+        return "No icon name contains that. Try a shorter word, or paste a texture path or file ID."
+    end
+
     if pickerMode == "all" then
         return "No icons available."
     end
     return "No " .. string.lower(GetPickerGroupLabel(pickerMode)) .. " icons in this view."
 end
 
+function GetPickerBadgeText()
+    if catalogState == "building" then
+        return GetPickerGroupLabel(pickerMode) .. " - reading catalog " .. math.floor(GetIconCatalogProgress() * 100) .. "%"
+    end
+
+    if #searchResults > 0 and #resultButtons > 0 then
+        if strtrim(pickerQuery) ~= "" then
+            return GetPickerGroupLabel(pickerMode) .. " - " .. FormatIconCount(#searchResults) .. (#searchResults == 1 and " match" or " matches")
+        end
+        return GetPickerGroupLabel(pickerMode) .. " - " .. FormatIconCount(#searchResults) .. " icons"
+    end
+
+    return GetPickerGroupLabel(pickerMode)
+end
+
+function UpdatePickerBadge()
+    if R.pickerSection then
+        SetSectionState(R.pickerSection, GetPickerBadgeText(), UI.muted, true)
+    end
+end
+
+function UpdatePickerEmptyState()
+    if not R.pickerEmptyText then
+        return
+    end
+
+    if #searchResults == 0 then
+        R.pickerEmptyText:SetText(GetPickerEmptyText())
+        if R.pickerEmptyFrame then
+            R.pickerEmptyFrame:Show()
+        end
+        R.pickerEmptyText:Show()
+    else
+        if R.pickerEmptyFrame then
+            R.pickerEmptyFrame:Hide()
+        end
+        R.pickerEmptyText:Hide()
+    end
+end
+
 function IsCurrentPickerIcon(path)
+    local currentKey
     if pickerSelectionSuppressed then
         return false
     end
@@ -3556,28 +4255,63 @@ function IsCurrentPickerIcon(path)
 end
 
 function UpdateSearchResults()
+    local resultsDirty
+    local layoutChanged
+    local pageSize
+    local maxPage
+    local offset
+    local selectionKey
+    local shouldRender
     if not R.frame then
         return
     end
 
-    searchResults = GetPickerIcons()
-    UpdatePickerModeButtons()
+    resultsDirty = pickerResultsDirty
+    if resultsDirty then
+        searchResults = GetPickerIcons()
+        pickerResultsDirty = false
+    end
 
-    pageSize = #resultButtons
+    layoutChanged = LayoutIconGrid()
+
+    pageSize = math.max(1, R.gridCapacity or #resultButtons or 1)
     maxPage = math.max(1, math.ceil(#searchResults / pageSize))
     if searchPage > maxPage then
         searchPage = maxPage
     end
 
+    selectionKey = Normalize(ImgSenderDB.icon) .. "\031" .. tostring(GetIconKey(ImgSenderDB.icon) or "")
+    shouldRender = resultsDirty
+        or layoutChanged
+        or pickerRenderedMode ~= pickerMode
+        or pickerRenderedPage ~= searchPage
+        or pickerRenderedCapacity ~= pageSize
+        or pickerRenderedSelectionKey ~= selectionKey
+        or pickerRenderedSelectionSuppressed ~= pickerSelectionSuppressed
+    if not shouldRender then
+        UpdateAssetButtons()
+        return
+    end
+
+    UpdatePickerModeButtons()
     offset = (searchPage - 1) * pageSize
     for index, button in ipairs(resultButtons) do
-        result = searchResults[offset + index]
+        local result = index <= pageSize and searchResults[offset + index] or nil
         if result then
-            isSelected = IsCurrentPickerIcon(result.path)
-            button.icon = result
+            local info = button.iconCache
+            local name, path, source, group = ResolvePickerResult(result)
+            local iconChanged = button.icon == nil
+                or info.name ~= name
+                or info.path ~= path
+                or info.source ~= source
+                or info.group ~= group
+            info.name, info.path, info.source, info.group = name, path, source, group
+            local isSelected = IsCurrentPickerIcon(path)
+            button.icon = info
             button.resultIndex = offset + index
-            button.texture:SetTexture(nil)
-            button.texture:SetTexture(GetTextureValue(result.path))
+            if iconChanged then
+                button.texture:SetTexture(GetTextureValue(path))
+            end
             button.texture:SetAlpha(1)
             if isSelected then
                 SetTileRestState(button, UI.panelRaised, { r = UI.accent.r, g = UI.accent.g, b = UI.accent.b, a = 1 })
@@ -3586,27 +4320,23 @@ function UpdateSearchResults()
             end
             button:Show()
         else
+            if button.icon then
+                button.texture:SetTexture(nil)
+            end
             button.icon = nil
             button.resultIndex = nil
-            button.texture:SetTexture(nil)
             button:Hide()
         end
     end
 
-    if R.pickerEmptyText then
-        if #searchResults == 0 then
-            R.pickerEmptyText:SetText(GetPickerEmptyText())
-            if R.pickerEmptyFrame then
-                R.pickerEmptyFrame:Show()
-            end
-            R.pickerEmptyText:Show()
-        else
-            if R.pickerEmptyFrame then
-                R.pickerEmptyFrame:Hide()
-            end
-            R.pickerEmptyText:Hide()
-        end
-    end
+    pickerRenderedMode = pickerMode
+    pickerRenderedPage = searchPage
+    pickerRenderedCapacity = pageSize
+    pickerRenderedSelectionKey = selectionKey
+    pickerRenderedSelectionSuppressed = pickerSelectionSuppressed
+
+    UpdatePickerEmptyState()
+    UpdatePickerBadge()
 
     if R.searchPageText then
         R.searchPageText:SetText(searchPage .. "/" .. maxPage)
@@ -3621,112 +4351,128 @@ function UpdateSearchResults()
         R.nextPageButton.tooltipTitle = searchPage < maxPage and "Next page" or "Last page"
         R.nextPageButton.tooltipBody = searchPage < maxPage and "Show the next page of icon results." or "Already on the last icon page."
     end
-    if R.savedIconCountText then
-        R.savedIconCountText:SetText("P " .. #(ImgSenderDB.icons or {}) .. "/" .. MAX_CUSTOM_ICONS)
-    end
-    if R.libraryIconCountText then
-        R.libraryIconCountText:SetText(tostring(#searchResults))
-    end
-
     UpdateAssetButtons()
 end
 
 function SendRawAddonWhisper(prefix, payload, target)
+    local payloadText = tostring(payload or "")
+    local targetText = strtrim(tostring(target or ""))
     if not C_ChatInfo or type(C_ChatInfo.SendAddonMessage) ~= "function" then
         return false, "C_ChatInfo.SendAddonMessage unavailable"
     end
-    if not target or target == "" then
+    if not prefix or tostring(prefix) == "" then
+        return false, "Addon prefix required."
+    end
+    if targetText == "" then
         return false, "Target required for " .. tostring(prefix) .. "."
     end
-    if C_ChatInfo.RegisterAddonMessagePrefix then
-        pcall(C_ChatInfo.RegisterAddonMessagePrefix, prefix)
+    if #payloadText > 255 then
+        return false, "Addon message exceeds 255 bytes; use shorter texture IDs, fewer images, or a shorter template."
     end
-    ok, result = pcall(C_ChatInfo.SendAddonMessage, prefix, tostring(payload or ""), "WHISPER", target)
-    if not ok then
+    if C_ChatInfo.RegisterAddonMessagePrefix then
+        local registered, registerResult = pcall(C_ChatInfo.RegisterAddonMessagePrefix, prefix)
+        if not registered then
+            return false, registerResult
+        end
+        if registerResult == false then
+            return false, "Could not register addon prefix " .. tostring(prefix) .. "."
+        end
+    end
+    local sendOk, result = pcall(C_ChatInfo.SendAddonMessage, prefix, payloadText, "WHISPER", targetText)
+    if not sendOk then
         return false, result
     end
-    successValue = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success
+    local successValue = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success
     if result ~= nil and result ~= true and result ~= 0 and (successValue == nil or result ~= successValue) then
         return false, tostring(RESULT_NAMES[result] or result)
     end
     return true, result
 end
 
+
 function SendAceCommWhisper(prefix, payload, addonName, target, priority)
-    aceComm, err = GetAceCommLibrary(addonName)
+    local aceComm, err = GetAceCommLibrary(addonName)
     if not aceComm then
         return false, err
     end
-    if not target or target == "" then
+    local targetText = strtrim(tostring(target or ""))
+    if targetText == "" then
         return false, "Target required for " .. tostring(prefix) .. "."
     end
-    ok, result = pcall(aceComm.SendCommMessage, aceComm, prefix, tostring(payload or ""), "WHISPER", target, priority or "BULK")
-    if not ok then
+    local sendOk, result = pcall(aceComm.SendCommMessage, aceComm, prefix, tostring(payload or ""), "WHISPER", targetText, priority or "BULK")
+    if not sendOk then
         return false, result
     end
     return true, result
 end
 
 function EncodeHealBotShareText(text)
-    TryLoadAddonCompat("HealBot")
-    deflate, err = GetLibStubLibrary("LibDeflate")
+    local _, loadError = TryLoadAddonCompat("HealBot")
+    local deflate, err = GetLibStubLibrary("LibDeflate")
     if not deflate or type(deflate.CompressDeflate) ~= "function" or type(deflate.EncodeForPrint) ~= "function" then
-        return nil, "LibDeflate EncodeForPrint unavailable: " .. tostring(err)
+        return nil, "LibDeflate EncodeForPrint unavailable: " .. tostring(err or loadError)
     end
-    compressed = deflate:CompressDeflate(tostring(text or ""), { level = 9 })
-    if not compressed then
-        return nil, "LibDeflate CompressDeflate failed"
+    local compressOk, compressed = pcall(deflate.CompressDeflate, deflate, tostring(text or ""), { level = 9 })
+    if not compressOk or not compressed then
+        return nil, "LibDeflate CompressDeflate failed: " .. tostring(compressed)
     end
-    encoded = deflate:EncodeForPrint(compressed)
-    if not encoded then
-        return nil, "LibDeflate EncodeForPrint failed"
+    local encodeOk, encoded = pcall(deflate.EncodeForPrint, deflate, compressed)
+    if not encodeOk or not encoded then
+        return nil, "LibDeflate EncodeForPrint failed: " .. tostring(encoded)
     end
     return encoded
 end
 
 function SendRCLCImage(target, imageText)
-    if not target or target == "" then
+    local targetText = strtrim(tostring(target or ""))
+    if targetText == "" then
         return false, "Target required for RCLC."
     end
-    loaded, loadErr = TryLoadAddonCompat("RCLootCouncil")
+    local loaded, loadErr = TryLoadAddonCompat("RCLootCouncil")
     if not loaded then
         return false, "RCLootCouncil not loaded: " .. tostring(loadErr)
     end
-    addon = _G.RCLootCouncil
+    local addon = _G.RCLootCouncil
     if not addon or type(addon.Require) ~= "function" then
         return false, "RCLootCouncil.Require unavailable"
     end
-    okC, comms = pcall(addon.Require, "Services.Comms")
+    local okC, comms = pcall(addon.Require, "Services.Comms")
     if not okC or not comms then
         return false, "Services.Comms unavailable: " .. tostring(comms)
     end
-    okP, player = pcall(addon.Require, "Data.Player")
+    local okP, player = pcall(addon.Require, "Data.Player")
     if not okP or not player then
         return false, "Data.Player unavailable: " .. tostring(player)
     end
-    p = player:Get(target)
-    if not p or type(p.GetRealm) ~= "function" then
-        return false, "Bad RCLC target player: " .. tostring(target)
+    if type(player.Get) ~= "function" then
+        return false, "Data.Player.Get unavailable"
     end
-    trader = target
+    local playerOk, targetPlayer = pcall(player.Get, player, targetText)
+    if not playerOk or not targetPlayer or type(targetPlayer.GetRealm) ~= "function" then
+        return false, "Bad RCLC target player: " .. tostring(targetText)
+    end
+    local trader = targetText
     if type(Ambiguate) == "function" then
-        trader = Ambiguate(target, "short")
+        local ambiguateOk, shortName = pcall(Ambiguate, targetText, "short")
+        if ambiguateOk and shortName and shortName ~= "" then
+            trader = shortName
+        end
     end
-    winner = UnitName("player") or "player"
-    ok, result = pcall(comms.Send, comms, {
+    local winner = UnitName("player") or "player"
+    local sendOk, result = pcall(comms.Send, comms, {
         prefix = addon.PREFIXES and addon.PREFIXES.MAIN or "RCLC",
-        target = p,
+        target = targetPlayer,
         command = "do_trade",
         data = { trader, imageText, winner },
     })
-    if not ok then
+    if not sendOk then
         return false, result
     end
     return true, result
 end
 
 function GetFullPlayerName()
-    name, realm = UnitFullName("player")
+    local name, realm = UnitFullName("player")
     name = name or UnitName("player") or "player"
     if realm and realm ~= "" then
         return name .. "-" .. realm
@@ -3741,10 +4487,12 @@ function GetFullPlayerName()
 end
 
 function ExpandSenderTemplate(template, imageText)
-    template = tostring(template or "")
-    template = template:gsub("{{image}}", tostring(imageText or ""))
-    template = template:gsub("{{player}}", tostring(GetFullPlayerName and GetFullPlayerName() or "player"))
-    return template
+    local expanded = tostring(template or "")
+    local imageValue = tostring(imageText or "")
+    local playerValue = tostring(GetFullPlayerName and GetFullPlayerName() or "player")
+    expanded = expanded:gsub("{{image}}", function() return imageValue end)
+    expanded = expanded:gsub("{{player}}", function() return playerValue end)
+    return expanded
 end
 
 function SendTemplateAddonMessage(sender, imageText, target)
@@ -3752,100 +4500,141 @@ function SendTemplateAddonMessage(sender, imageText, target)
         return false, "Sender prefix is required."
     end
 
-    payload = ExpandSenderTemplate(sender.template, imageText)
+    local payload = ExpandSenderTemplate(sender.template, imageText)
     if not C_ChatInfo or type(C_ChatInfo.SendAddonMessage) ~= "function" then
         return false, "C_ChatInfo.SendAddonMessage unavailable"
     end
-
-    pcall(C_ChatInfo.RegisterAddonMessagePrefix, sender.prefix)
-    channel = ImgSenderDB.channel or DEFAULTS.channel
+    local channel = ImgSenderDB.channel or DEFAULTS.channel
+    local targetText = strtrim(tostring(target or ""))
     if channel == "WHISPER" then
-        if not target or target == "" then
+        if targetText == "" then
             return false, "Target required for " .. tostring(sender.label) .. "."
         end
-        result = C_ChatInfo.SendAddonMessage(sender.prefix, payload, channel, target)
+        return SendRawAddonWhisper(sender.prefix, payload, targetText)
     elseif channel == "CHANNEL" then
-        if not target or target == "" then
+        if #payload > 255 then
+            return false, "Addon message exceeds 255 bytes; use shorter texture IDs, fewer images, or a shorter template."
+        end
+        local channelNumber = tonumber(targetText)
+        if not channelNumber or channelNumber < 1 or channelNumber ~= math.floor(channelNumber) then
             return false, "Channel number required for CHANNEL."
         end
-        result = C_ChatInfo.SendAddonMessage(sender.prefix, payload, channel, tonumber(target) or target)
-    else
-        result = C_ChatInfo.SendAddonMessage(sender.prefix, payload, channel)
+        if C_ChatInfo.RegisterAddonMessagePrefix then
+            local registered, registerResult = pcall(C_ChatInfo.RegisterAddonMessagePrefix, sender.prefix)
+            if not registered then
+                return false, registerResult
+            end
+            if registerResult == false then
+                return false, "Could not register addon prefix " .. tostring(sender.prefix) .. "."
+            end
+        end
+        local sendOk, result = pcall(C_ChatInfo.SendAddonMessage, sender.prefix, payload, channel, channelNumber)
+        if not sendOk then
+            return false, result
+        end
+        local successValue = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success
+        if result ~= nil and result ~= true and result ~= 0 and (successValue == nil or result ~= successValue) then
+            return false, tostring(RESULT_NAMES[result] or result)
+        end
+        return true, result
     end
 
-    successValue = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success
-    if result == true or result == 0 or (successValue ~= nil and result == successValue) then
+    if #payload > 255 then
+        return false, "Addon message exceeds 255 bytes; use shorter texture IDs, fewer images, or a shorter template."
+    end
+    if C_ChatInfo.RegisterAddonMessagePrefix then
+        local registered, registerResult = pcall(C_ChatInfo.RegisterAddonMessagePrefix, sender.prefix)
+        if not registered then
+            return false, registerResult
+        end
+        if registerResult == false then
+            return false, "Could not register addon prefix " .. tostring(sender.prefix) .. "."
+        end
+    end
+    local sendOk, result = pcall(C_ChatInfo.SendAddonMessage, sender.prefix, payload, channel)
+    if not sendOk then
+        return false, result
+    end
+    local successValue = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success
+    if result == nil or result == true or result == 0 or (successValue ~= nil and result == successValue) then
         return true, result
     end
     return false, tostring(RESULT_NAMES[result] or result)
 end
 
 function SendGargulImage(target, imageText)
-    if not target or target == "" then
+    local targetText = strtrim(tostring(target or ""))
+    if targetText == "" then
         return false, "Target required for Gargul."
     end
-    aceComm, err, deflate, serializer = GetCommCodecLibs("Gargul")
+    local aceComm, err, deflate, serializer = GetCommCodecLibs("Gargul")
     if not aceComm then
         return false, err
     end
-    content = {
+    local content = {
         checksum = "ImgSender-" .. tostring(time and time() or 0),
         itemLink = imageText,
         itemID = 19019,
-        awardedTo = target,
+        awardedTo = targetText,
         timestamp = time and time() or 0,
     }
-    payload = {
+    local payload = {
         a = 1,
         b = content,
         c = GetFullPlayerName(),
         d = "ImgSender." .. tostring(time and time() or 0),
         m = "7.7.19",
         v = "999.0.0",
-        r = target,
+        r = targetText,
     }
-    raw = serializer:Serialize(payload)
-    compressed = deflate:CompressDeflate(raw, { level = 5 })
-    if not compressed then
-        return false, "LibDeflate CompressDeflate failed"
+    local serializeOk, raw = pcall(serializer.Serialize, serializer, payload)
+    if not serializeOk or not raw then
+        return false, "LibSerialize Serialize failed: " .. tostring(raw)
     end
-    encoded = deflate:EncodeForWoWAddonChannel(compressed)
-    if not encoded then
-        return false, "LibDeflate EncodeForWoWAddonChannel failed"
+    local compressOk, compressed = pcall(deflate.CompressDeflate, deflate, raw, { level = 5 })
+    if not compressOk or not compressed then
+        return false, "LibDeflate CompressDeflate failed: " .. tostring(compressed)
     end
-    ok, result = pcall(aceComm.SendCommMessage, aceComm, "GargulComm2", encoded, "WHISPER", target, "BULK")
-    if not ok then
+    local encodeOk, encoded = pcall(deflate.EncodeForWoWAddonChannel, deflate, compressed)
+    if not encodeOk or not encoded then
+        return false, "LibDeflate EncodeForWoWAddonChannel failed: " .. tostring(encoded)
+    end
+    local sendOk, result = pcall(aceComm.SendCommMessage, aceComm, "GargulComm2", encoded, "WHISPER", targetText, "BULK")
+    if not sendOk then
         return false, result
     end
     return true, result
 end
 
 function SendPocMessage(pocType, imageText, target)
-    pocType = IsValidPocType(pocType) and pocType or DEFAULTS.pocType
-    sender = GetSenderDefinition(pocType)
+    local selectedType = IsValidPocType(pocType) and pocType or DEFAULTS.pocType
+    local sender = GetSenderDefinition(selectedType)
+    if not sender then
+        return false, "Sender unavailable."
+    end
 
-    if sender and (sender.transport == "template" or sender.transport == "listener") then
+    if sender and sender.transport == "template" then
         return SendTemplateAddonMessage(sender, imageText, target)
     end
 
-    if pocType == "rclc" then
+    if selectedType == "rclc" then
         return SendRCLCImage(target, imageText)
     end
-    if pocType == "gargul" then
+    if selectedType == "gargul" then
         return SendGargulImage(target, imageText)
     end
-    if pocType == "healbot" then
-        encoded, err = EncodeHealBotShareText(imageText)
+    if selectedType == "healbot" then
+        local encoded, err = EncodeHealBotShareText(imageText)
         if not encoded then
             return false, err
         end
         return SendRawAddonWhisper("HealBot", "L:L~" .. encoded, target)
     end
-    if pocType == "tmw" then
+    if selectedType == "tmw" then
         return SendAceCommWhisper(sender.prefix, ExpandSenderTemplate(sender.template, imageText), "TellMeWhen", target, "NORMAL")
     end
 
-    return nil, nil
+    return false, "Unsupported sender transport."
 end
 
 function SendMessage()
@@ -3855,8 +4644,8 @@ function SendMessage()
 
     ImgSenderDB.channel = ImgSenderDB.channel or DEFAULTS.channel
     ImgSenderDB.pocType = IsValidPocType(ImgSenderDB.pocType) and ImgSenderDB.pocType or DEFAULTS.pocType
-    ImgSenderDB.target = R.targetBox and R.targetBox:GetText() or ImgSenderDB.target or ""
-    draftAsset = SaveDraftAsset(GetAssetFromBoxes())
+    ImgSenderDB.target = R.targetBox and strtrim(R.targetBox:GetText() or "") or strtrim(ImgSenderDB.target or "")
+    local draftAsset = SaveDraftAsset(GetAssetFromBoxes())
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
         if ImgSenderDB.assets[selectedAssetIndex].locked == true then
             draftAsset = SaveDraftAsset(ImgSenderDB.assets[selectedAssetIndex])
@@ -3865,15 +4654,15 @@ function SendMessage()
         end
     end
 
-    if not IsValidChannel(ImgSenderDB.channel) then
-        SetStatus("Invalid channel.", 1, 0.2, 0.2)
+    local readinessLabel, _, _, canSend, guidance = GetSendReadiness()
+    if not canSend then
+        SetStatus(guidance or readinessLabel, 1, 0.75, 0.2)
         return
     end
 
-    target = strtrim(ImgSenderDB.target or "")
-    result = nil
-    imageText = GetImageText()
-    assetCount = GetVisibleMessageAssetCount()
+    local target = strtrim(ImgSenderDB.target or "")
+    local imageText = GetImageText()
+    local assetCount = GetVisibleMessageAssetCount()
 
     if assetCount == 0 or imageText == "" then
         SetStatus("No visible images to send.", 1, 0.75, 0.2)
@@ -3882,9 +4671,7 @@ function SendMessage()
         return
     end
 
-    payload = GetPayload()
-
-    ok, pocResult = SendPocMessage(ImgSenderDB.pocType, imageText, target)
+    local ok, pocResult = SendPocMessage(ImgSenderDB.pocType, imageText, target)
     if ok then
         SetStatus("Sent " .. assetCount .. " image(s) via " .. GetPocTypeLabel(ImgSenderDB.pocType) .. ".", 0.35, 1, 0.35)
     else
@@ -3893,12 +4680,20 @@ function SendMessage()
 end
 
 function RefreshAssetPropertiesFromBoxes()
+    local draftAsset
+
     if RejectLockedLayerEdit("edit") then
         return
     end
 
+    draftAsset = GetAssetFromBoxes()
+    if DoAssetsMatchForApply(ImgSenderDB, draftAsset) then
+        UpdateImageFieldValidation()
+        return
+    end
+
     PushEditorHistory("Fields")
-    SaveDraftAsset(GetAssetFromBoxes())
+    SaveDraftAsset(draftAsset)
     RefreshPreview()
 end
 
@@ -3917,7 +4712,7 @@ function CommitEditorAsset(asset, historyLabel)
         ImgSenderDB.assets[selectedAssetIndex] = asset
     end
     RefreshPreview()
-    UpdateAssetButtons()
+    UpdateSearchResults()
     return asset
 end
 
@@ -4019,14 +4814,12 @@ function ApplyCanvasDragOffset(offsetX, offsetY)
     offsetX = ClampOffset(offsetX)
     offsetY = ClampOffset(offsetY)
 
-    if R.offsetXBox then
-        R.offsetXBox:SetText(tostring(offsetX))
-    end
-    if R.offsetYBox then
-        R.offsetYBox:SetText(tostring(offsetY))
-    end
+    R.synchronizingFields = true
+    SyncEditorField(R.offsetXBox, offsetX, true)
+    SyncEditorField(R.offsetYBox, offsetY, true)
+    R.synchronizingFields = false
 
-    asset = SaveDraftAsset(GetAssetFromBoxes())
+    local asset = SaveDraftAsset(GetAssetFromBoxes())
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
         ImgSenderDB.assets[selectedAssetIndex] = asset
     end
@@ -4042,18 +4835,18 @@ function ApplyCanvasDragOffset(offsetX, offsetY)
     UpdateStudioHud()
 end
 
-function ApplyCanvasDragSize(width, height)
+function ApplyCanvasDragSize(width, height, offsetX, offsetY)
     width = ClampIconSize(width)
     height = ClampIconSize(height)
 
-    if R.widthBox then
-        R.widthBox:SetText(tostring(width))
-    end
-    if R.heightBox then
-        R.heightBox:SetText(tostring(height))
-    end
+    R.synchronizingFields = true
+    SyncEditorField(R.widthBox, width, true)
+    SyncEditorField(R.heightBox, height, true)
+    if offsetX ~= nil then SyncEditorField(R.offsetXBox, ClampOffset(offsetX), true) end
+    if offsetY ~= nil then SyncEditorField(R.offsetYBox, ClampOffset(offsetY), true) end
+    R.synchronizingFields = false
 
-    asset = SaveDraftAsset(GetAssetFromBoxes())
+    local asset = SaveDraftAsset(GetAssetFromBoxes())
     if selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex] then
         ImgSenderDB.assets[selectedAssetIndex] = asset
     end
@@ -4076,6 +4869,13 @@ function SnapOffset(value, step)
 end
 
 function UpdateCanvasDrag()
+    local cursorX, cursorY
+    local frameScale, dragScale, deltaX, deltaY
+    local resizeModifierActive, controlDown, shiftDown
+    local sizeDelta, width, height, baseWidth, baseHeight
+    local dominantBase, scaleFactor
+    local offsetX, offsetY
+
     if not R.canvasDragging then
         return
     end
@@ -4085,25 +4885,39 @@ function UpdateCanvasDrag()
     end
 
     cursorX, cursorY = GetCursorPosition()
-    uiScale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+    if not cursorX or not cursorY then
+        return
+    end
+    frameScale = R.canvasDragPixelScale or 1
     dragScale = R.canvasActiveDragScale or R.canvasDragScale or 1
     if dragScale <= 0 then
         dragScale = 1
     end
 
-    deltaX = (cursorX - R.canvasDragStartX) / uiScale / dragScale
-    deltaY = (cursorY - R.canvasDragStartY) / uiScale / dragScale
-    resizeModifierActive = (IsControlKeyDown and IsControlKeyDown()) or (IsShiftKeyDown and IsShiftKeyDown())
+    deltaX = (cursorX - R.canvasDragStartX) / frameScale / dragScale
+    deltaY = (cursorY - R.canvasDragStartY) / frameScale / dragScale
+    controlDown = IsControlKeyDown and IsControlKeyDown() or false
+    shiftDown = IsShiftKeyDown and IsShiftKeyDown() or false
+    resizeModifierActive = controlDown or shiftDown
     if (R.canvasResizeOverlayActive == true) ~= (resizeModifierActive == true) then
         R.canvasResizeOverlayActive = resizeModifierActive == true
         RefreshCanvasPreview()
     end
 
-    if IsControlKeyDown and IsControlKeyDown() then
+    if controlDown then
         R.canvasResizeOverlayActive = true
         sizeDelta = math.abs(deltaX) >= math.abs(deltaY) and deltaX or deltaY
-        width = ClampIconSize(R.canvasDragStartWidth + sizeDelta)
-        height = ClampIconSize(R.canvasDragStartHeight + sizeDelta)
+        baseWidth = math.max(1, R.canvasDragStartWidth or DEFAULTS.iconWidth)
+        baseHeight = math.max(1, R.canvasDragStartHeight or DEFAULTS.iconHeight)
+        if math.abs(deltaX) >= math.abs(deltaY) then
+            dominantBase = baseWidth
+        else
+            dominantBase = baseHeight
+        end
+        scaleFactor = math.max(math.max(1 / baseWidth, 1 / baseHeight),
+            math.min(math.min(512 / baseWidth, 512 / baseHeight), 1 + sizeDelta / dominantBase))
+        width = ClampIconSize(baseWidth * scaleFactor)
+        height = ClampIconSize(baseHeight * scaleFactor)
         R.canvasDragMode = "Scale"
 
         if width == R.canvasLastWidth and height == R.canvasLastHeight then
@@ -4118,15 +4932,20 @@ function UpdateCanvasDrag()
             R.canvasOffsetText:SetTextColor(UI.accent.r, UI.accent.g, UI.accent.b, 0.95)
         end
         return
-    elseif IsShiftKeyDown and IsShiftKeyDown() then
+    elseif shiftDown then
         R.canvasResizeOverlayActive = true
+        offsetX, offsetY = R.canvasDragStartOffsetX, R.canvasDragStartOffsetY
         if math.abs(deltaX) >= math.abs(deltaY) then
-            width = ClampIconSize(R.canvasDragStartWidth + deltaX)
+            width = ClampIconSize(R.canvasDragStartWidth + deltaX * (R.canvasDragSideX or 1))
             height = R.canvasDragStartHeight
+            if R.canvasDragSideX == -1 then
+                offsetX = offsetX + R.canvasDragStartWidth - width
+            end
             R.canvasDragMode = "Width"
         else
             width = R.canvasDragStartWidth
-            height = ClampIconSize(R.canvasDragStartHeight + deltaY)
+            height = ClampIconSize(R.canvasDragStartHeight + deltaY * (R.canvasDragSideY or 1))
+            offsetY = offsetY + (height - R.canvasDragStartHeight) / 2 * (R.canvasDragSideY or 1)
             R.canvasDragMode = "Height"
         end
 
@@ -4136,7 +4955,8 @@ function UpdateCanvasDrag()
 
         R.canvasLastWidth = width
         R.canvasLastHeight = height
-        ApplyCanvasDragSize(width, height)
+        R.canvasLastOffsetX, R.canvasLastOffsetY = ClampOffset(offsetX), ClampOffset(offsetY)
+        ApplyCanvasDragSize(width, height, offsetX, offsetY)
         if R.canvasOffsetText then
             R.canvasOffsetText:SetText((R.canvasDragMode or "Size") .. " " .. width .. "x" .. height)
             R.canvasOffsetText:SetTextColor(UI.accent.r, UI.accent.g, UI.accent.b, 0.95)
@@ -4169,6 +4989,8 @@ function UpdateCanvasDrag()
 end
 
 function EndCanvasDrag()
+    local dragSource, dragLabel, dragMode
+
     if not R.canvasDragging then
         return
     end
@@ -4179,6 +5001,7 @@ function EndCanvasDrag()
     R.canvasDragSource = nil
     R.canvasDragSourceLabel = nil
     R.canvasActiveDragScale = nil
+    R.canvasDragPixelScale = nil
     R.canvasResizeOverlayActive = false
     dragMode = R.canvasDragMode
     if dragSource then
@@ -4202,6 +5025,9 @@ function EndCanvasDrag()
 end
 
 function StartCanvasDrag(sourceFrame, sourceLabel, sourceScale)
+    local cursorX, cursorY
+    local dragSource = sourceFrame or R.canvasFrame
+
     if RejectLockedLayerEdit("drag") then
         return
     end
@@ -4213,10 +5039,24 @@ function StartCanvasDrag(sourceFrame, sourceLabel, sourceScale)
     end
 
     cursorX, cursorY = GetCursorPosition()
+    if not cursorX or not cursorY then
+        return
+    end
     R.canvasDragging = true
-    R.canvasDragSource = sourceFrame or R.canvasFrame
+    R.canvasDragSource = dragSource
     R.canvasDragSourceLabel = sourceLabel or "Offset"
     R.canvasActiveDragScale = sourceScale or R.canvasDragScale or 1
+    R.canvasDragPixelScale = dragSource and dragSource.GetEffectiveScale and dragSource:GetEffectiveScale() or 1
+    R.canvasDragSideX, R.canvasDragSideY = 1, 1
+    if dragSource == R.previewFrame then
+        local left, bottom, width, height = GetPreviewAssetBounds(selectedAssetIndex)
+        if left then
+            local localX = cursorX / R.canvasDragPixelScale - R.previewFrame:GetLeft()
+            local localY = cursorY / R.canvasDragPixelScale - R.previewFrame:GetBottom()
+            R.canvasDragSideX = localX < left + width / 2 and -1 or 1
+            R.canvasDragSideY = localY < bottom + height / 2 and -1 or 1
+        end
+    end
     R.canvasDragStartX = cursorX
     R.canvasDragStartY = cursorY
     R.canvasDragStartOffsetX = tonumber(R.offsetXBox and R.offsetXBox:GetText()) or ImgSenderDB.iconOffsetX or DEFAULTS.iconOffsetX
@@ -4266,6 +5106,8 @@ function FitAssetToChat()
 end
 
 function SetTargetToCurrentTarget()
+    local name, realm
+
     if not UnitExists or not UnitExists("target") then
         SetStatus("No current target.", 1, 0.75, 0.2)
         return
@@ -4290,8 +5132,18 @@ function SetTargetToCurrentTarget()
     SetStatus("Target set to " .. name .. ".", 0.35, 1, 0.35)
 end
 
+-- Section panels sit above the window backdrop, so a font string created straight
+-- on the window is drawn behind them and washes out. Route that text onto the
+-- overlay layer instead, keeping the anchor on the original frame.
+function OverlayTextParent(parent)
+    if parent == R.frame and R.textLayer then
+        return R.textLayer
+    end
+    return parent
+end
+
 function MakeLabel(parent, text, x, y)
-    label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    local label = OverlayTextParent(parent):CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     label:SetText(text)
     label:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
@@ -4304,13 +5156,133 @@ function AddSoftShadow(target, offset, alpha)
     end
 
     offset = offset or 4
-    shadow = target:CreateTexture(nil, "BACKGROUND", nil, -8)
+    local shadow = target:CreateTexture(nil, "BACKGROUND", nil, -8)
     shadow:SetPoint("TOPLEFT", target, "TOPLEFT", offset, -offset)
     shadow:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", offset, -offset)
     shadow:SetColorTexture(UI.shadow.r, UI.shadow.g, UI.shadow.b, alpha or UI.shadow.a)
     target.softShadow = shadow
     target.softShadowAlpha = alpha or UI.shadow.a
     return shadow
+end
+
+function GetSavedFrameSize()
+    local width = tonumber(ImgSenderDB and ImgSenderDB.frameWidth) or UI.frameWidth
+    local height = tonumber(ImgSenderDB and ImgSenderDB.frameHeight) or UI.frameHeight
+    width = math.max(UI.minFrameWidth, math.min(UI.maxFrameWidth, width))
+    height = math.max(UI.minFrameHeight, math.min(UI.maxFrameHeight, height))
+    return width, height
+end
+
+-- Keep the deliberately dense desktop layout usable on smaller UIParent sizes.
+-- The internal coordinates stay stable so resizing and the picker grid remain
+-- predictable; only the rendered frame is scaled to fit the available viewport.
+function ApplyFrameScale(frame)
+    if not frame or not UIParent or not UIParent.GetWidth or not UIParent.GetHeight then
+        return
+    end
+
+    local frameWidth = math.max(1, frame:GetWidth() or UI.frameWidth)
+    local frameHeight = math.max(1, frame:GetHeight() or UI.frameHeight)
+    local viewportWidth = UIParent:GetWidth() or 0
+    local viewportHeight = UIParent:GetHeight() or 0
+    local scale = 1
+    if viewportWidth > 0 then
+        scale = math.min(scale, math.max(0.1, (viewportWidth - 24) / frameWidth))
+    end
+    if viewportHeight > 0 then
+        scale = math.min(scale, math.max(0.1, (viewportHeight - 24) / frameHeight))
+    end
+    frame:SetScale(math.min(1, scale))
+end
+
+function ApplyFrameResizeBounds(frame)
+    if frame.SetResizeBounds then
+        frame:SetResizeBounds(UI.minFrameWidth, UI.minFrameHeight, UI.maxFrameWidth, UI.maxFrameHeight)
+        return
+    end
+
+    -- Pre-10.x clients split the bounds across two calls.
+    if frame.SetMinResize then
+        frame:SetMinResize(UI.minFrameWidth, UI.minFrameHeight)
+    end
+    if frame.SetMaxResize then
+        frame:SetMaxResize(UI.maxFrameWidth, UI.maxFrameHeight)
+    end
+end
+
+function SaveFrameSize()
+    if not R.frame or not ImgSenderDB then
+        return
+    end
+
+    ImgSenderDB.frameWidth = math.floor(R.frame:GetWidth() + 0.5)
+    ImgSenderDB.frameHeight = math.floor(R.frame:GetHeight() + 0.5)
+end
+
+function ResetFrameSize()
+    if not R.frame then
+        return
+    end
+
+    R.frame:SetSize(UI.frameWidth, UI.frameHeight)
+    SaveFrameSize()
+    if LayoutIconGrid() then
+        UpdateSearchResults()
+    end
+    SetStatus("Window size reset.", 0.35, 1, 0.35)
+end
+
+function CreateResizeGrip(parent)
+    grip = CreateFrame("Button", nil, parent)
+    RaiseFrameAboveChrome(grip, parent, 60)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -3, 3)
+    grip:EnableMouse(true)
+    grip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+    -- Three stacked hairlines read as a grip without needing an art asset.
+    grip.lines = {}
+    for index = 1, 3 do
+        line = grip:CreateTexture(nil, "ARTWORK")
+        line:SetPoint("BOTTOMRIGHT", grip, "BOTTOMRIGHT", -1, 1 + (index - 1) * 4)
+        line:SetSize(13 - (index - 1) * 4, 1)
+        line:SetColorTexture(UI.muted.r, UI.muted.g, UI.muted.b, 0.45)
+        grip.lines[index] = line
+    end
+
+    grip:SetScript("OnEnter", function(self)
+        for _, line in ipairs(self.lines) do
+            line:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 0.95)
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText("Resize")
+        GameTooltip:AddLine("Drag to resize the window. Right-click to reset it to the default size.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+
+    grip:SetScript("OnLeave", function(self)
+        for _, line in ipairs(self.lines) do
+            line:SetColorTexture(UI.muted.r, UI.muted.g, UI.muted.b, 0.45)
+        end
+        GameTooltip:Hide()
+    end)
+
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            parent:StartSizing("BOTTOMRIGHT")
+        end
+    end)
+
+    grip:SetScript("OnMouseUp", function(_, button)
+        parent:StopMovingOrSizing()
+        if button == "RightButton" then
+            ResetFrameSize()
+        else
+            SaveFrameSize()
+        end
+    end)
+
+    return grip
 end
 
 function RaiseFrameAboveChrome(frame, parent, lift)
@@ -4464,7 +5436,7 @@ function HideAssetSlotSelection(button)
 end
 
 function MakeSection(parent, name, x, y, width, height)
-    section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local section = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(section, parent, 1)
     section:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     section:SetSize(width, height)
@@ -4518,12 +5490,12 @@ function MakeSection(parent, name, x, y, width, height)
 end
 
 function MakeEditBox(parent, width, height, placeholder)
-    editBox = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    local editBox = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(editBox, parent, 35)
     editBox:SetSize(width, height)
     editBox:SetAutoFocus(false)
     editBox:SetFontObject(ChatFontNormal)
-    inset = width < 50 and 5 or 9
+    local inset = width < 50 and 5 or 9
     editBox:SetTextInsets(inset, inset, 0, 0)
     editBox:SetTextColor(UI.text.r, UI.text.g, UI.text.b, UI.text.a)
     editBox:SetBackdrop({
@@ -4577,11 +5549,13 @@ function MakeEditBox(parent, width, height, placeholder)
                 self.placeholder:Hide()
             end
         end
-        if self.validationKind and UpdateImageFieldValidation then
+        if self.validationKind and UpdateImageFieldValidation and not R.synchronizingFields and not self.validationUpdateBusy then
+            self.validationUpdateBusy = true
             UpdateImageFieldValidation()
             if UpdateAssetButtons then
                 UpdateAssetButtons()
             end
+            self.validationUpdateBusy = nil
         end
     end)
     return editBox
@@ -4612,7 +5586,7 @@ function ApplyEditBoxVisualState(editBox, state)
 end
 
 function MakeButton(parent, text, width, height)
-    button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(button, parent, 40)
     button:SetSize(width, height)
     button:SetBackdrop({
@@ -4745,7 +5719,7 @@ end
 
 -- A quiet inset that groups one row of controls inside a section.
 function MakeToolbarCapsule(parent, x, y, width, height)
-    capsule = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local capsule = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     capsule:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     capsule:SetSize(width, height)
     capsule:SetBackdrop({
@@ -4793,8 +5767,33 @@ function SetButtonEnabledState(button, enabled)
     ApplyButtonVisualState(button, enabled and "rest" or "disabled")
     button:SetAlpha(enabled and 1 or 0.74)
     if button.label then
-        color = enabled and UI.text or UI.muted
+        local color = enabled and UI.text or UI.muted
         button.label:SetTextColor(color.r, color.g, color.b, enabled and color.a or 0.62)
+        button.label:SetAlpha(1)
+    end
+    button:EnableMouse(true)
+    if not button.disabledHelpFrame then
+        local helpFrame = CreateFrame("Frame", nil, button)
+        helpFrame:SetAllPoints(button)
+        helpFrame:SetFrameLevel((button:GetFrameLevel() or 0) + 1)
+        helpFrame:EnableMouse(true)
+        helpFrame:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(helpFrame, "ANCHOR_RIGHT")
+            GameTooltip:SetText(button.tooltipTitle or button:GetText() or "Unavailable")
+            if button.tooltipBody and button.tooltipBody ~= "" then
+                GameTooltip:AddLine(button.tooltipBody, 0.8, 0.8, 0.8, true)
+            end
+            GameTooltip:Show()
+        end)
+        helpFrame:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        button.disabledHelpFrame = helpFrame
+    end
+    if enabled then
+        button.disabledHelpFrame:Hide()
+    else
+        button.disabledHelpFrame:Show()
     end
 end
 
@@ -4920,7 +5919,7 @@ function AttachPropertyWheel(editBox, title, body, onWheel)
 end
 
 function MakeInspectorChip(parent, width)
-    chip = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local chip = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(chip, parent, 25)
     chip:SetSize(width, 20)
     chip:SetBackdrop({
@@ -4942,7 +5941,7 @@ function MakeInspectorChip(parent, width)
 end
 
 function MakeInfoChip(parent, width, height)
-    chip = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    local chip = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(chip, parent, 25)
     chip:SetSize(width, height or 20)
     chip:SetBackdrop({
@@ -5035,34 +6034,34 @@ end
 -- Keeps every "what is going on right now" readout in sync: the section badges,
 -- the payload counter in the footer, and the payload popout.
 function UpdateStudioHud()
-    readinessLabel, readinessAccent, _, canSend = GetSendReadiness()
+    local readinessLabel, readinessAccent, _, canSend = GetSendReadiness()
 
-    totalCount = #(ImgSenderDB.assets or {})
-    visibleCount = GetVisibleMessageAssetCount()
-    messageAccent = UI.muted
+    local totalCount = #(ImgSenderDB.assets or {})
+    local visibleCount = GetVisibleMessageAssetCount()
+    local messageAccent = UI.muted
     if totalCount > 0 and visibleCount == 0 then
         messageAccent = UI.danger
     elseif totalCount >= MAX_MESSAGE_IMAGES then
         messageAccent = UI.accent2
     end
 
-    payloadLength = #GetPayload()
-    payloadAccent = UI.muted
+    local payloadLength = #GetPayload()
+    local payloadAccent = UI.muted
     if payloadLength >= 240 then
         payloadAccent = UI.danger
     elseif payloadLength >= 180 then
         payloadAccent = UI.accent2
     end
     if R.payloadHudChip then
-        SetInfoChip(R.payloadHudChip, payloadLength .. " / 255", payloadAccent)
+        SetInfoChip(R.payloadHudChip, payloadLength .. " B", payloadAccent)
         R.payloadHudChip.tooltipTitle = "Message size"
-        R.payloadHudChip.tooltipBody = "Addon messages are limited to 255 characters. Fewer or smaller images keep you under the limit."
+        R.payloadHudChip.tooltipBody = "Current route payload: " .. payloadLength .. " bytes. Raw addon routes use their delivery limit; AceComm routes may fragment. Image geometry does not necessarily shorten a texture tag."
     end
     UpdatePayloadPanel()
 
-    selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
-    imageBadge = selectedAssetIndex and ("Editing image " .. selectedAssetIndex) or "Editing draft"
-    imageAccent = UI.muted
+    local selectedAsset = selectedAssetIndex and ImgSenderDB.assets and ImgSenderDB.assets[selectedAssetIndex]
+    local imageBadge = selectedAssetIndex and ("Editing image " .. selectedAssetIndex) or "Editing draft"
+    local imageAccent = UI.muted
     if selectedAsset and selectedAsset.visible == false then
         imageBadge = imageBadge .. " (hidden)"
         imageAccent = UI.danger
@@ -5070,7 +6069,7 @@ function UpdateStudioHud()
         imageBadge = imageBadge .. " (locked)"
         imageAccent = UI.accent2
     end
-    fieldsValid, fieldGuidance = IsImageFieldStateValid()
+    local fieldsValid, fieldGuidance = IsImageFieldStateValid()
     if not fieldsValid then
         imageBadge = "Check the highlighted field"
         imageAccent = UI.danger
@@ -5083,6 +6082,7 @@ function UpdateStudioHud()
         R.imageSection.tooltipBody = "Current image properties are valid."
     end
 
+    local messageBadge
     if totalCount == 0 then
         messageBadge = "No images added yet"
     elseif visibleCount == totalCount then
@@ -5091,16 +6091,10 @@ function UpdateStudioHud()
         messageBadge = visibleCount .. " of " .. totalCount .. " shown"
     end
 
-    pickerBadge = GetPickerGroupLabel(pickerMode)
-    if #searchResults > 0 and #resultButtons > 0 then
-        pickerBadge = pickerBadge .. " - " .. #searchResults .. " icons"
-    end
-
     SetSectionState(R.deliverySection, readinessLabel, canSend and UI.success or readinessAccent, true)
     SetSectionState(R.imageSection, imageBadge, imageAccent, true)
-    SetSectionState(R.previewSection, "", UI.muted, true)
     SetSectionState(R.messageSection, messageBadge, messageAccent, totalCount > 0)
-    SetSectionState(R.pickerSection, pickerBadge, UI.muted, true)
+    SetSectionState(R.pickerSection, GetPickerBadgeText(), UI.muted, true)
 end
 
 function UpdateInspectorChips()
@@ -5291,7 +6285,7 @@ function RefreshPocTypeDropdown()
 end
 
 function MakeSelectButton(parent, text, width)
-    button = MakeButton(parent, text, width, 26)
+    local button = MakeButton(parent, text, width, 26)
     StyleButton(button, "quiet")
 
     button.selectAccent = UI.accent
@@ -5303,7 +6297,7 @@ function MakeSelectButton(parent, text, width)
     button.selectDot:SetSize(6, 6)
     button.selectDot:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 1)
 
-    function AnchorLabel(yOffset)
+    local function AnchorLabel(yOffset)
         button.label:ClearAllPoints()
         button.label:SetPoint("LEFT", button, "LEFT", 24, yOffset or 0)
         button.label:SetPoint("RIGHT", button, "RIGHT", -24, yOffset or 0)
@@ -5329,6 +6323,8 @@ function MakeSelectButton(parent, text, width)
         ApplyButtonVisualState(self, "hover")
         AnchorLabel(0)
     end)
+    button:RegisterForClicks("LeftButtonUp")
+    button:EnableMouse(true)
 
     return button
 end
@@ -5346,9 +6342,9 @@ function ApplySelectAccent(button, accent)
 end
 
 function CreateChannelDropdown(parent)
-    button = MakeSelectButton(parent, ImgSenderDB.channel or DEFAULTS.channel, 178)
+    local button = MakeSelectButton(parent, ImgSenderDB.channel or DEFAULTS.channel, 178)
     ApplySelectAccent(button, GetChatPreviewColor(ImgSenderDB.channel or DEFAULTS.channel, false))
-    menu = CreateFrame("Frame", ADDON_NAME .. "ChannelDropDown", button, "UIDropDownMenuTemplate")
+    local menu = CreateFrame("Frame", ADDON_NAME .. "ChannelDropDown", button, "UIDropDownMenuTemplate")
     RaiseFrameAboveChrome(menu, button, 80)
     menu:SetFrameStrata("DIALOG")
     menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -16, 0)
@@ -5358,8 +6354,8 @@ function CreateChannelDropdown(parent)
 
     UIDropDownMenu_Initialize(menu, function(self, level)
         for _, channel in ipairs(VALID_CHANNELS) do
-            color = GetChatPreviewColor(channel, false)
-            info = UIDropDownMenu_CreateInfo()
+            local color = GetChatPreviewColor(channel, false)
+            local info = UIDropDownMenu_CreateInfo()
             info.text = GetColorCode(color) .. channel .. "|r"
             info.value = channel
             info.checked = ImgSenderDB.channel == channel
@@ -5383,9 +6379,9 @@ function CreateChannelDropdown(parent)
 end
 
 function CreatePocTypeDropdown(parent)
-    button = MakeSelectButton(parent, GetPocTypeLabel(ImgSenderDB.pocType or DEFAULTS.pocType), 206)
+    local button = MakeSelectButton(parent, GetPocTypeLabel(ImgSenderDB.pocType or DEFAULTS.pocType), 206)
     ApplySelectAccent(button, (ImgSenderDB.pocType or DEFAULTS.pocType) == "mrt" and UI.accent or UI.accent3)
-    menu = CreateFrame("Frame", ADDON_NAME .. "PocTypeDropDown", button, "UIDropDownMenuTemplate")
+    local menu = CreateFrame("Frame", ADDON_NAME .. "PocTypeDropDown", button, "UIDropDownMenuTemplate")
     RaiseFrameAboveChrome(menu, button, 80)
     menu:SetFrameStrata("DIALOG")
     menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -16, 0)
@@ -5395,8 +6391,8 @@ function CreatePocTypeDropdown(parent)
 
     UIDropDownMenu_Initialize(menu, function(self, level)
         for _, pocType in ipairs(GetSenderDefinitions()) do
-            color = pocType.key == "mrt" and UI.accent or UI.accent3
-            info = UIDropDownMenu_CreateInfo()
+            local color = pocType.key == "mrt" and UI.accent or UI.accent3
+            local info = UIDropDownMenu_CreateInfo()
             info.text = GetColorCode(color) .. pocType.label .. "|r"
             info.value = pocType.key
             info.checked = ImgSenderDB.pocType == pocType.key
@@ -5424,10 +6420,10 @@ function CreatePocTypeDropdown(parent)
 end
 
 function CreateSavedMessageDropdown(parent)
-    button = MakeSelectButton(parent, "Saved", 124)
+    local button = MakeSelectButton(parent, "Saved", 124)
     ApplySelectAccent(button, UI.accent3)
     AddTooltip(button, "Saved messages", "Save the current image message or load a saved message.")
-    menu = CreateFrame("Frame", ADDON_NAME .. "SavedMessageDropDown", button, "UIDropDownMenuTemplate")
+    local menu = CreateFrame("Frame", ADDON_NAME .. "SavedMessageDropDown", button, "UIDropDownMenuTemplate")
     RaiseFrameAboveChrome(menu, button, 80)
     menu:SetFrameStrata("DIALOG")
     menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -16, 0)
@@ -5437,7 +6433,7 @@ function CreateSavedMessageDropdown(parent)
 
     UIDropDownMenu_Initialize(menu, function(self, level)
         NormalizeSavedMessages()
-        info = UIDropDownMenu_CreateInfo()
+        local info = UIDropDownMenu_CreateInfo()
         info.text = GetColorCode(UI.success) .. "Save current message|r"
         info.tooltipTitle = "Save current message"
         info.tooltipText = "Save all current image slots and their properties."
@@ -5649,8 +6645,8 @@ function RefreshCustomSenderManager()
 end
 
 function CreateCustomSenderDropdown(parent)
-    button = MakeSelectButton(parent, "New sender", 190)
-    menu = CreateFrame("Frame", ADDON_NAME .. "CustomSenderDropDown", button, "UIDropDownMenuTemplate")
+    local button = MakeSelectButton(parent, "New sender", 190)
+    local menu = CreateFrame("Frame", ADDON_NAME .. "CustomSenderDropDown", button, "UIDropDownMenuTemplate")
     RaiseFrameAboveChrome(menu, button, 80)
     menu:SetFrameStrata("DIALOG")
     menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", -16, 0)
@@ -5658,7 +6654,7 @@ function CreateCustomSenderDropdown(parent)
     button.menu = menu
     UIDropDownMenu_SetWidth(menu, 205)
     UIDropDownMenu_Initialize(menu, function(self, level)
-        info = UIDropDownMenu_CreateInfo()
+        local info = UIDropDownMenu_CreateInfo()
         info.text = GetColorCode(UI.success) .. "New sender|r"
         info.func = function()
             R.customSenderIndex = nil
@@ -5683,14 +6679,14 @@ function CreateCustomSenderDropdown(parent)
 end
 
 function SaveCustomSender()
-    name = strtrim(R.customSenderNameBox and R.customSenderNameBox:GetText() or "")
-    prefix = strtrim(R.customSenderPrefixBox and R.customSenderPrefixBox:GetText() or ""):upper()
-    template = tostring(R.customSenderTemplateBox and R.customSenderTemplateBox:GetText() or "")
+    local name = strtrim(R.customSenderNameBox and R.customSenderNameBox:GetText() or "")
+    local prefix = strtrim(R.customSenderPrefixBox and R.customSenderPrefixBox:GetText() or "")
+    local template = tostring(R.customSenderTemplateBox and R.customSenderTemplateBox:GetText() or "")
     if name == "" or prefix == "" or template == "" then
         SetStatus("Enter a sender name, prefix, and message.", 1, 0.75, 0.2)
         return
     end
-    if not string.match(prefix, "^[A-Z0-9_%-]+$") or #prefix > 16 then
+    if not string.match(prefix, "^[A-Za-z0-9_%-]+$") or #prefix > 16 then
         SetStatus("Prefix must be 1-16 letters, numbers, _ or -.", 1, 0.75, 0.2)
         return
     end
@@ -5698,26 +6694,51 @@ function SaveCustomSender()
         SetStatus("Message must contain {{image}}.", 1, 0.75, 0.2)
         return
     end
-    senderIndex = GetCustomSenderIndex()
-    sender = senderIndex and ImgSenderDB.customSenders[senderIndex]
+
+    if #template > 255 then
+        SetStatus("Template must be 255 characters or fewer.", 1, 0.75, 0.2)
+        return
+    end
+    ImgSenderDB.customSenders = ImgSenderDB.customSenders or {}
+    local senderIndex = GetCustomSenderIndex()
+    local sender = senderIndex and ImgSenderDB.customSenders[senderIndex]
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+        local registered, registerResult = pcall(C_ChatInfo.RegisterAddonMessagePrefix, prefix)
+        if not registered then
+            SetStatus("Could not register addon prefix: " .. tostring(registerResult), 1, 0.75, 0.2)
+            return
+        end
+        if registerResult == false then
+            SetStatus("Could not register addon prefix " .. prefix .. ".", 1, 0.75, 0.2)
+            return
+        end
+    end
     if not sender then
-        if #(ImgSenderDB.customSenders or {}) >= 24 then
+        if #ImgSenderDB.customSenders >= 24 then
             SetStatus("Custom sender limit reached.", 1, 0.75, 0.2)
             return
         end
-        senderIndex = #(ImgSenderDB.customSenders or {}) + 1
-        sender = { key = "custom_" .. tostring(senderIndex) }
+        local nextKey = 1
+        for _, existingSender in ipairs(ImgSenderDB.customSenders) do
+            local existingKey = type(existingSender) == "table" and tostring(existingSender.key or "") or ""
+            local existingNumber = tonumber(string.match(existingKey, "^custom_(%d+)$"))
+            if existingNumber and existingNumber >= nextKey then
+                nextKey = existingNumber + 1
+            end
+        end
+        senderIndex = #ImgSenderDB.customSenders + 1
+        sender = { key = "custom_" .. tostring(nextKey) }
         ImgSenderDB.customSenders[senderIndex] = sender
         R.customSenderIndex = senderIndex
+    elseif not sender.key or sender.key == "" then
+        sender.key = "custom_sender_" .. tostring(senderIndex)
     end
     sender.label = string.sub(name, 1, 48)
     sender.prefix = prefix
-    sender.template = string.sub(template, 1, 255)
+    sender.template = template
     sender.transport = "template"
-    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-        pcall(C_ChatInfo.RegisterAddonMessagePrefix, sender.prefix)
-    end
-    if IsValidPocType(ImgSenderDB.pocType) == false or string.sub(ImgSenderDB.pocType, 1, 7) == "custom_" then
+    local currentPocType = tostring(ImgSenderDB.pocType or "")
+    if not IsValidPocType(ImgSenderDB.pocType) or string.sub(currentPocType, 1, 7) == "custom_" then
         ImgSenderDB.pocType = sender.key
     end
     RefreshCustomSenderManager()
@@ -5727,12 +6748,17 @@ function SaveCustomSender()
 end
 
 function DeleteCustomSender()
-    senderIndex = GetCustomSenderIndex()
+    local senderIndex = GetCustomSenderIndex()
     if not senderIndex then
         SetStatus("Select a custom sender first.", 1, 0.75, 0.2)
         return
     end
-    sender = ImgSenderDB.customSenders[senderIndex]
+    local sender = ImgSenderDB.customSenders and ImgSenderDB.customSenders[senderIndex]
+    if not sender then
+        R.customSenderIndex = nil
+        RefreshCustomSenderManager()
+        return
+    end
     if ImgSenderDB.pocType == sender.key then
         ImgSenderDB.pocType = DEFAULTS.pocType
     end
@@ -5802,64 +6828,123 @@ function CreateCustomSenderPanel(parent)
     return panel
 end
 
-function CreateResultGrid(parent)
-    startX = 34
-    startY = -704
-    size = 36
-    spacing = 8
-    columns = 17
-    rows = 3
+-- Grid tiles are pooled rather than fixed: the window is resizable, so the number
+-- of columns and rows is whatever fits the picker section at its current size.
+ICON_TILE_SIZE = 36
+ICON_TILE_GAP_X = 11
+ICON_TILE_GAP_Y = 8
+ICON_GRID_TOP = -142
+ICON_GRID_MAX_TILES = 600
 
-    for row = 1, rows do
-        for column = 1, columns do
-            button = CreateFrame("Button", nil, parent, "BackdropTemplate")
-            RaiseFrameAboveChrome(button, parent, 40)
-            button:SetSize(size, size)
-            button:SetPoint("TOPLEFT", parent, "TOPLEFT", startX + (column - 1) * (size + spacing), startY - (row - 1) * (size + spacing))
-            button:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Buttons\\WHITE8X8",
-                edgeSize = 1,
-                insets = { left = 1, right = 1, top = 1, bottom = 1 },
-            })
-            SetTileRestState(button, { r = UI.field.r, g = UI.field.g, b = UI.field.b, a = 0.9 }, UI.borderSoft)
-
-            button.texture = button:CreateTexture(nil, "ARTWORK")
-            button.texture:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
-            button.texture:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
-
-            button:SetScript("OnClick", function(self)
-                if self.icon then
-                    SaveIcon(self.icon.path)
-                    SetStatus("Selected " .. self.icon.name .. ".", 0.35, 1, 0.35)
-                end
-            end)
-
-            button:SetScript("OnEnter", function(self)
-                if not self.icon then
-                    return
-                end
-                SetTileHoverState(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(self.icon.name)
-                GameTooltip:AddLine(self.icon.source == "saved" and "Pinned icon" or GetPickerGroupLabel(self.icon.group), 0.9, 0.75, 0.45, true)
-                GameTooltip:AddLine(tostring(self.icon.path), 0.8, 0.8, 0.8, true)
-                GameTooltip:Show()
-            end)
-
-            button:SetScript("OnLeave", function(self)
-                RestoreTileRestState(self)
-                GameTooltip:Hide()
-            end)
-
-            resultButtons[#resultButtons + 1] = button
-        end
+function AcquireResultButton(index)
+    if resultButtons[index] then
+        return resultButtons[index]
     end
+
+    local gridParent = R.pickerSection
+    local button = CreateFrame("Button", nil, gridParent, "BackdropTemplate")
+    RaiseFrameAboveChrome(button, gridParent, 40)
+    button:SetSize(ICON_TILE_SIZE, ICON_TILE_SIZE)
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    SetTileRestState(button, { r = UI.field.r, g = UI.field.g, b = UI.field.b, a = 0.9 }, UI.borderSoft)
+
+    button.texture = button:CreateTexture(nil, "ARTWORK")
+    button.texture:SetPoint("TOPLEFT", button, "TOPLEFT", 3, -3)
+    button.texture:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 3)
+
+    -- Filled in on every repaint rather than replaced, because a page of the
+    -- catalog would otherwise allocate a table per tile per keystroke.
+    button.iconCache = {}
+
+    button:SetScript("OnClick", function(self)
+        if self.icon then
+            SaveIcon(self.icon.path)
+            SetStatus("Selected " .. self.icon.name .. ".", 0.35, 1, 0.35)
+        end
+    end)
+
+    button:SetScript("OnEnter", function(self)
+        if not self.icon then
+            return
+        end
+        SetTileHoverState(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.icon.name)
+        GameTooltip:AddLine(self.icon.source == "saved" and "Saved icon" or GetPickerGroupLabel(self.icon.group), 0.9, 0.75, 0.45, true)
+        if self.icon.source == "catalog" then
+            GameTooltip:AddLine("Interface\\Icons\\" .. self.icon.name, 0.8, 0.8, 0.8, true)
+        end
+        GameTooltip:AddLine(tostring(self.icon.path), 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+
+    button:SetScript("OnLeave", function(self)
+        RestoreTileRestState(self)
+        GameTooltip:Hide()
+    end)
+
+    resultButtons[index] = button
+    return button
+end
+
+-- Returns true when the grid shape changed, so callers know to repaint it.
+function LayoutIconGrid()
+    if not R.frame or not R.pickerSection then
+        return false
+    end
+
+    -- Derive from the window rather than the section: during the first layout the
+    -- section's own size has not been resolved yet.
+    local gridAvailable = R.frame:GetWidth() - UI.columnRight - UI.edgePad - UI.sectionPad * 2
+    local gridHeight = R.frame:GetHeight() + UI.contentTop - UI.contentBottomInset + ICON_GRID_TOP - UI.sectionPad
+
+    local columns = math.max(1, math.floor((gridAvailable + ICON_TILE_GAP_X) / (ICON_TILE_SIZE + ICON_TILE_GAP_X)))
+    local rows = math.max(1, math.floor((gridHeight + ICON_TILE_GAP_Y) / (ICON_TILE_SIZE + ICON_TILE_GAP_Y)))
+    while rows > 1 and columns * rows > ICON_GRID_MAX_TILES do
+        rows = rows - 1
+    end
+
+    if columns == R.gridColumns and rows == R.gridRows then
+        return false
+    end
+
+    R.gridColumns = columns
+    R.gridRows = rows
+    R.gridCapacity = columns * rows
+
+    -- Centre whatever slack is left over so the grid does not hug one edge.
+    local gridSpanned = columns * ICON_TILE_SIZE + (columns - 1) * ICON_TILE_GAP_X
+    local gridStartX = UI.sectionPad + math.max(0, math.floor((gridAvailable - gridSpanned) / 2))
+
+    for index = 1, R.gridCapacity do
+        local button = AcquireResultButton(index)
+        local column = (index - 1) % columns
+        local row = math.floor((index - 1) / columns)
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", R.pickerSection, "TOPLEFT",
+            gridStartX + column * (ICON_TILE_SIZE + ICON_TILE_GAP_X),
+            ICON_GRID_TOP - row * (ICON_TILE_SIZE + ICON_TILE_GAP_Y))
+    end
+
+    for index = R.gridCapacity + 1, #resultButtons do
+        resultButtons[index]:Hide()
+    end
+
+    return true
+end
+
+function CreateResultGrid(parent)
+    LayoutIconGrid()
 
     R.pickerEmptyFrame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     RaiseFrameAboveChrome(R.pickerEmptyFrame, parent, 10)
-    R.pickerEmptyFrame:SetPoint("TOP", parent, "TOP", 0, -732)
-    R.pickerEmptyFrame:SetSize(300, 32)
+    R.pickerEmptyFrame:SetPoint("TOP", parent, "TOP", 0, ICON_GRID_TOP - 40)
+    R.pickerEmptyFrame:SetSize(380, 44)
     R.pickerEmptyFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -5870,26 +6955,26 @@ function CreateResultGrid(parent)
     R.pickerEmptyFrame:SetBackdropBorderColor(UI.borderSoft.r, UI.borderSoft.g, UI.borderSoft.b, UI.borderSoft.a)
     R.pickerEmptyFrame:Hide()
 
-    R.pickerEmptyText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.pickerEmptyText = R.pickerEmptyFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     R.pickerEmptyText:SetPoint("CENTER", R.pickerEmptyFrame, "CENTER", 0, 0)
-    R.pickerEmptyText:SetWidth(500)
+    R.pickerEmptyText:SetWidth(352)
     R.pickerEmptyText:SetJustifyH("CENTER")
     R.pickerEmptyText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
     R.pickerEmptyText:Hide()
 end
 
 function CreateAssetSlots(parent)
-    startX = 34
-    startY = -563
-    size = 36
-    spacing = 10
+    local startX = 16
+    local startY = 12
+    local size = 40
+    local spacing = 10
 
     for index = 1, MAX_MESSAGE_IMAGES do
-        button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
         RaiseFrameAboveChrome(button, parent, 40)
         button.transparentSlot = true
         button:SetSize(size, size)
-        button:SetPoint("TOPLEFT", parent, "TOPLEFT", startX + (index - 1) * (size + spacing), startY)
+        button:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", startX + (index - 1) * (size + spacing), startY)
         AddSoftShadow(button, 2, 0.18)
         button:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -6033,7 +7118,7 @@ function CreateAssetSlots(parent)
         button.labelBorder = CreateFrame("Frame", nil, button, "BackdropTemplate")
         RaiseFrameAboveChrome(button.labelBorder, button, 2)
         button.labelBorder:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
-        button.labelBorder:SetSize(15, 15)
+        button.labelBorder:SetSize(18, 18)
         button.labelBorder:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
             edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -6047,12 +7132,12 @@ function CreateAssetSlots(parent)
         button.labelFrame = CreateFrame("Frame", nil, button)
         RaiseFrameAboveChrome(button.labelFrame, button, 24)
         button.labelFrame:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
-        button.labelFrame:SetSize(15, 15)
+        button.labelFrame:SetSize(18, 18)
         button.labelFrame:EnableMouse(false)
 
         button.labelBg = button.labelFrame:CreateTexture(nil, "BACKGROUND")
+        button.labelBg:SetPoint("TOPLEFT", button.labelFrame, "TOPLEFT", 1, -1)
         button.labelBg:SetPoint("BOTTOMRIGHT", button.labelFrame, "BOTTOMRIGHT", -1, 1)
-        button.labelBg:SetSize(13, 13)
         button.labelBg:SetColorTexture(0, 0, 0, 0.96)
 
         button.label = button.labelFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -6061,10 +7146,11 @@ function CreateAssetSlots(parent)
         end
         button.label:SetPoint("CENTER", button.labelBg, "CENTER", 0, 0)
         button.label:SetText(index)
-        button.label:SetWidth(13)
+        button.label:SetWidth(16)
         button.label:SetJustifyH("CENTER")
         button.label:SetShadowColor(0, 0, 0, 0.9)
         button.label:SetShadowOffset(1, -1)
+        button.labelBorder:Show()
 
         button:RegisterForClicks("AnyUp")
         button:SetScript("OnClick", function(self, mouseButton)
@@ -6091,9 +7177,15 @@ function CreateUI()
     end
 
     R.frame = CreateFrame("Frame", "ImgSenderFrame", UIParent, "BackdropTemplate")
-    R.frame:SetSize(UI.frameWidth, UI.frameHeight)
+    R.frame:SetSize(GetSavedFrameSize())
+    ApplyFrameScale(R.frame)
+    if R.frame.SetClampedToScreen then
+        R.frame:SetClampedToScreen(true)
+    end
     R.frame:SetPoint("CENTER")
     R.frame:SetMovable(true)
+    R.frame:SetResizable(true)
+    ApplyFrameResizeBounds(R.frame)
     R.frame:EnableMouse(true)
     R.frame:EnableKeyboard(true)
     if R.frame.SetPropagateKeyboardInput then
@@ -6104,6 +7196,14 @@ function CreateUI()
     R.frame:SetScript("OnDragStop", R.frame.StopMovingOrSizing)
     R.frame:SetScript("OnKeyDown", HandleFrameKeyDown)
     R.frame:SetScript("OnKeyUp", HandleFrameKeyUp)
+    R.frame:RegisterEvent("UI_SCALE_CHANGED")
+    R.frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    R.frame:SetScript("OnEvent", function(self)
+        ApplyFrameScale(self)
+        if LayoutIconGrid() then
+            UpdateSearchResults()
+        end
+    end)
     R.frame:SetScript("OnHide", function()
         R.backspaceDeleteHeld = false
         if R.frame.SetPropagateKeyboardInput then
@@ -6121,7 +7221,13 @@ function CreateUI()
         R.frame:SetBackdropColor(UI.panel.r, UI.panel.g, UI.panel.b, UI.panel.a)
         R.frame:SetBackdropBorderColor(UI.border.r, UI.border.g, UI.border.b, UI.border.a)
     end
-    AddSoftShadow(R.frame, 7, 0.28)
+    -- Labels and helper text live here, above the section panels, so nothing
+    -- draws over them. Editboxes (+35) and buttons (+40) still sit on top.
+    R.textLayer = CreateFrame("Frame", nil, R.frame)
+    RaiseFrameAboveChrome(R.textLayer, R.frame, 12)
+    R.textLayer:SetAllPoints(R.frame)
+    R.textLayer:EnableMouse(false)
+
     if R.frame.Inset then
         R.frame.Inset:Hide()
     end
@@ -6154,7 +7260,7 @@ function CreateUI()
 
     R.subtitleText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     R.subtitleText:SetPoint("LEFT", R.titleText, "RIGHT", 10, -1)
-    R.subtitleText:SetText("Build an image message and send it to your group")
+    R.subtitleText:SetText("Image composer")
     R.subtitleText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
 
     inspectorChips = {}
@@ -6167,40 +7273,48 @@ function CreateUI()
         R.frame:Hide()
     end)
 
-    R.deliverySection = MakeSection(R.frame, "Send to", 18, -60, 824, 98)
-    R.imageSection = MakeSection(R.frame, "Image", 18, -174, 824, 184)
-    R.previewSection = MakeSection(R.frame, "Preview", 18, -374, 824, 130)
-    R.messageSection = MakeSection(R.frame, "Message", 18, -520, 824, 92)
-    R.pickerSection = MakeSection(R.frame, "Icons", 18, -628, 824, 216)
+    -- Left column: the composer, fixed width because it is a form. Its last
+    -- section and the picker column are pinned to the frame bottom, so height
+    -- the user drags in goes to the two panels that can actually use it.
+    R.deliverySection = MakeSection(R.frame, "Send to", 18, -60, 760, 98)
+    R.imageSection = MakeSection(R.frame, "Image", 18, -174, 760, 200)
+    -- The preview and the slots are one panel: the preview is the message, and
+    -- the slots are the images in it. Splitting them drew a divider through a
+    -- single idea and spent a header row saying so.
+    R.messageSection = MakeSection(R.frame, "Message", 18, -390, 760, 270)
+    R.messageSection:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMLEFT", 778, UI.contentBottomInset)
 
-    MakeLabel(R.frame, "Channel", 34, -88)
+    R.pickerSection = MakeSection(R.frame, "Icons", UI.columnRight, -60, 468, 600)
+    R.pickerSection:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -UI.edgePad, UI.contentBottomInset)
+
+    MakeLabel(R.frame, "Channel", 34, -94)
     R.channelDropdown = CreateChannelDropdown(R.frame)
-    R.channelDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -106)
+    R.channelDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -110)
     AddTooltip(R.channelDropdown, "Channel", "Which chat channel the message travels through.")
 
-    MakeLabel(R.frame, "Addon", 224, -88)
+    MakeLabel(R.frame, "Addon", 224, -94)
     R.pocTypeDropdown = CreatePocTypeDropdown(R.frame)
-    R.pocTypeDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 224, -106)
+    R.pocTypeDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 224, -110)
     AddTooltip(R.pocTypeDropdown, "Receiving addon", "Which addon's message format to use, so the receiver renders the image.")
 
     R.customSenderButton = MakeButton(R.frame, "Custom...", 76, 26)
     StyleButton(R.customSenderButton, "quiet")
     AddTooltip(R.customSenderButton, "Custom senders", "Add your own addon prefix and message template using {{image}}.")
-    R.customSenderButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 436, -106)
+    R.customSenderButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 436, -110)
     R.customSenderButton:SetScript("OnClick", function()
         ToggleCustomSenderManager()
     end)
 
-    R.deliverySummaryText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.deliverySummaryText = R.textLayer:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     R.deliverySummaryText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -140)
     R.deliverySummaryText:SetWidth(500)
     R.deliverySummaryText:SetJustifyH("LEFT")
     R.deliverySummaryText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
 
-    R.targetLabel = MakeLabel(R.frame, "Target", 548, -88)
-    R.targetBox = MakeEditBox(R.frame, 170, 26, "player or channel")
+    R.targetLabel = MakeLabel(R.frame, "Target", 528, -94)
+    R.targetBox = MakeEditBox(R.frame, 148, 26, "player or channel")
     R.targetBox.ownerSection = R.deliverySection
-    R.targetBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 548, -106)
+    R.targetBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 528, -110)
     R.targetBox:SetScript("OnEnterPressed", function(self)
         ImgSenderDB.target = self:GetText()
         UpdateDeliverySummary()
@@ -6216,19 +7330,20 @@ function CreateUI()
     R.useTargetButton = MakeButton(R.frame, "Use Target", 78, 26)
     StyleButton(R.useTargetButton, "quiet")
     AddTooltip(R.useTargetButton, "No current target", "Target a player before using this button.")
-    R.useTargetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 730, -106)
+    R.useTargetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 684, -110)
     R.useTargetButton:SetScript("OnClick", SetTargetToCurrentTarget)
 
-    R.iconPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -216, 802, 38)
-    R.geometryPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -276, 632, 38)
-    R.colorPropertyCapsule = MakeToolbarCapsule(R.frame, 668, -276, 162, 38)
-    R.stylePropertyCapsule = MakeToolbarCapsule(R.frame, 28, -316, 802, 34)
+    -- Capsules sit 10px inside the section on both sides; their controls keep a
+    -- 6px inner margin, so every row ends flush at x = 762.
+    R.iconPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -224, 740, 38)
+    R.geometryPropertyCapsule = MakeToolbarCapsule(R.frame, 28, -284, 740, 38)
+    R.stylePropertyCapsule = MakeToolbarCapsule(R.frame, 28, -328, 740, 34)
 
-    MakeLabel(R.frame, "Icon", 34, -206)
-    R.iconBox = MakeEditBox(R.frame, 520, 26, "Pick an icon below, or paste a texture path or file ID")
+    MakeLabel(R.frame, "Icon", 34, -208)
+    R.iconBox = MakeEditBox(R.frame, 456, 26, "Pick an icon below, or paste a texture path or file ID")
     R.iconBox.ownerSection = R.imageSection
     R.iconBox.validationKind = "icon"
-    R.iconBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -222)
+    R.iconBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -230)
     AddTooltip(R.iconBox, "Icon", "The texture to send. Pick one from the Icons grid below, or paste a texture path or file ID.")
     R.iconBox:SetScript("OnEnterPressed", function(self)
         RefreshAssetPropertiesFromBoxes()
@@ -6240,7 +7355,7 @@ function CreateUI()
     R.applyAssetButton = MakeButton(R.frame, "Apply", 84, 26)
     StyleButton(R.applyAssetButton, "quiet")
     AddTooltip(R.applyAssetButton, "Apply changes", "Save the current settings to the selected image.")
-    R.applyAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 564, -222)
+    R.applyAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 498, -230)
     R.applyAssetButton:SetScript("OnClick", function()
         if ApplyMessageAsset() then
             SetStatus("Updated image " .. selectedAssetIndex .. ".", 0.35, 1, 0.35)
@@ -6252,7 +7367,7 @@ function CreateUI()
     R.addAssetButton = MakeButton(R.frame, "Add Image", 82, 26)
     StyleButton(R.addAssetButton, "primary")
     AddTooltip(R.addAssetButton, "Add image", "Add the image you have set up to the message. Up to " .. MAX_MESSAGE_IMAGES .. " images per message.")
-    R.addAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 656, -222)
+    R.addAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 590, -230)
     R.addAssetButton:SetScript("OnClick", function()
         if AddMessageAsset() then
             SetStatus("Added image " .. selectedAssetIndex .. ".", 0.35, 1, 0.35)
@@ -6262,17 +7377,17 @@ function CreateUI()
     R.clearButton = MakeButton(R.frame, "Clear", 82, 26)
     StyleButton(R.clearButton, "quiet")
     AddTooltip(R.clearButton, "Clear unavailable", "Add an image before clearing the message.")
-    R.clearButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 746, -222)
+    R.clearButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 680, -230)
     R.clearButton:SetScript("OnClick", function()
         ClearMessageAssets()
         SetStatus("Message cleared.", 0.35, 1, 0.35)
     end)
 
-    MakeLabel(R.frame, "Width", 34, -266)
+    MakeLabel(R.frame, "Width", 34, -268)
     R.widthBox = MakeEditBox(R.frame, 58, 26, "64")
     R.widthBox.ownerSection = R.imageSection
     R.widthBox.validationKind = "size"
-    R.widthBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -282)
+    R.widthBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -290)
     R.widthBox:SetNumeric(true)
     R.widthBox:SetMaxLetters(3)
     R.widthBox:SetScript("OnEnterPressed", function(self)
@@ -6283,16 +7398,16 @@ function CreateUI()
         RefreshSizeFromBox("width")
     end)
     AttachPropertyWheel(R.widthBox, "Width", "Type a width or use the size buttons.", function(direction)
-        value = ClampIconSize((tonumber(R.widthBox:GetText()) or ImgSenderDB.iconWidth or DEFAULTS.iconWidth) + direction * GetWheelStep(1, 8))
+        local value = ClampIconSize((tonumber(R.widthBox:GetText()) or ImgSenderDB.iconWidth or DEFAULTS.iconWidth) + direction * GetWheelStep(1, 8))
         R.widthBox:SetText(tostring(value))
         RefreshSizeFromBox("width")
     end)
 
-    MakeLabel(R.frame, "Height", 116, -266)
+    MakeLabel(R.frame, "Height", 124, -268)
     R.heightBox = MakeEditBox(R.frame, 58, 26, "64")
     R.heightBox.ownerSection = R.imageSection
     R.heightBox.validationKind = "size"
-    R.heightBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 116, -282)
+    R.heightBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 124, -290)
     R.heightBox:SetNumeric(true)
     R.heightBox:SetMaxLetters(3)
     R.heightBox:SetScript("OnEnterPressed", function(self)
@@ -6303,93 +7418,93 @@ function CreateUI()
         RefreshSizeFromBox("height")
     end)
     AttachPropertyWheel(R.heightBox, "Height", "Type a height or use the size buttons.", function(direction)
-        value = ClampIconSize((tonumber(R.heightBox:GetText()) or ImgSenderDB.iconHeight or DEFAULTS.iconHeight) + direction * GetWheelStep(1, 8))
+        local value = ClampIconSize((tonumber(R.heightBox:GetText()) or ImgSenderDB.iconHeight or DEFAULTS.iconHeight) + direction * GetWheelStep(1, 8))
         R.heightBox:SetText(tostring(value))
         RefreshSizeFromBox("height")
     end)
 
-    MakeLabel(R.frame, "X", 204, -266)
+    MakeLabel(R.frame, "X", 214, -268)
     R.offsetXBox = MakeEditBox(R.frame, 42, 26, "0")
     R.offsetXBox.ownerSection = R.imageSection
     R.offsetXBox.validationKind = "offset"
-    R.offsetXBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 204, -282)
+    R.offsetXBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 214, -290)
     R.offsetXBox:SetScript("OnEnterPressed", function(self)
         RefreshAssetPropertiesFromBoxes()
         self:ClearFocus()
     end)
     R.offsetXBox:SetScript("OnEditFocusLost", RefreshAssetPropertiesFromBoxes)
     AttachPropertyWheel(R.offsetXBox, "Offset X", "Type a horizontal offset for the active image.", function(direction)
-        step = GetWheelStep(1, 5)
-        offsetX = (tonumber(R.offsetXBox:GetText()) or ImgSenderDB.iconOffsetX or DEFAULTS.iconOffsetX) + direction * step
-        offsetY = tonumber(R.offsetYBox and R.offsetYBox:GetText()) or ImgSenderDB.iconOffsetY or DEFAULTS.iconOffsetY
+        local step = GetWheelStep(1, 5)
+        local offsetX = (tonumber(R.offsetXBox:GetText()) or ImgSenderDB.iconOffsetX or DEFAULTS.iconOffsetX) + direction * step
+        local offsetY = tonumber(R.offsetYBox and R.offsetYBox:GetText()) or ImgSenderDB.iconOffsetY or DEFAULTS.iconOffsetY
         SetOffsetValues(offsetX, offsetY)
     end)
 
-    nudgeLeftButton = MakeButton(R.frame, "<", 24, 26)
+    local nudgeLeftButton = MakeButton(R.frame, "<", 24, 26)
     StyleButton(nudgeLeftButton, "quiet")
     AddTooltip(nudgeLeftButton, "Nudge left", "Move the image 1 pixel left.")
-    nudgeLeftButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 254, -282)
+    nudgeLeftButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 264, -290)
     nudgeLeftButton:SetScript("OnClick", function()
         NudgeOffset(-1, 0)
     end)
     nudgeButtons[#nudgeButtons + 1] = nudgeLeftButton
 
-    nudgeRightButton = MakeButton(R.frame, ">", 24, 26)
+    local nudgeRightButton = MakeButton(R.frame, ">", 24, 26)
     StyleButton(nudgeRightButton, "quiet")
     AddTooltip(nudgeRightButton, "Nudge right", "Move the image 1 pixel right.")
-    nudgeRightButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 284, -282)
+    nudgeRightButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 294, -290)
     nudgeRightButton:SetScript("OnClick", function()
         NudgeOffset(1, 0)
     end)
     nudgeButtons[#nudgeButtons + 1] = nudgeRightButton
 
-    MakeLabel(R.frame, "Y", 326, -266)
+    MakeLabel(R.frame, "Y", 340, -268)
     R.offsetYBox = MakeEditBox(R.frame, 42, 26, "0")
     R.offsetYBox.ownerSection = R.imageSection
     R.offsetYBox.validationKind = "offset"
-    R.offsetYBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 326, -282)
+    R.offsetYBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 340, -290)
     R.offsetYBox:SetScript("OnEnterPressed", function(self)
         RefreshAssetPropertiesFromBoxes()
         self:ClearFocus()
     end)
     R.offsetYBox:SetScript("OnEditFocusLost", RefreshAssetPropertiesFromBoxes)
     AttachPropertyWheel(R.offsetYBox, "Offset Y", "Type a vertical offset for the active image.", function(direction)
-        step = GetWheelStep(1, 5)
-        offsetX = tonumber(R.offsetXBox and R.offsetXBox:GetText()) or ImgSenderDB.iconOffsetX or DEFAULTS.iconOffsetX
-        offsetY = (tonumber(R.offsetYBox:GetText()) or ImgSenderDB.iconOffsetY or DEFAULTS.iconOffsetY) + direction * step
+        local step = GetWheelStep(1, 5)
+        local offsetX = tonumber(R.offsetXBox and R.offsetXBox:GetText()) or ImgSenderDB.iconOffsetX or DEFAULTS.iconOffsetX
+        local offsetY = (tonumber(R.offsetYBox:GetText()) or ImgSenderDB.iconOffsetY or DEFAULTS.iconOffsetY) + direction * step
         SetOffsetValues(offsetX, offsetY)
     end)
 
-    nudgeUpButton = MakeButton(R.frame, "^", 24, 26)
+    local nudgeUpButton = MakeButton(R.frame, "^", 24, 26)
     StyleButton(nudgeUpButton, "quiet")
     AddTooltip(nudgeUpButton, "Nudge up", "Move the image 1 pixel up.")
-    nudgeUpButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 376, -282)
+    nudgeUpButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 390, -290)
     nudgeUpButton:SetScript("OnClick", function()
         NudgeOffset(0, 1)
     end)
     nudgeButtons[#nudgeButtons + 1] = nudgeUpButton
 
-    nudgeDownButton = MakeButton(R.frame, "v", 24, 26)
+    local nudgeDownButton = MakeButton(R.frame, "v", 24, 26)
     StyleButton(nudgeDownButton, "quiet")
     AddTooltip(nudgeDownButton, "Nudge down", "Move the image 1 pixel down.")
-    nudgeDownButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 406, -282)
+    nudgeDownButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 420, -290)
     nudgeDownButton:SetScript("OnClick", function()
         NudgeOffset(0, -1)
     end)
     nudgeButtons[#nudgeButtons + 1] = nudgeDownButton
 
-    centerOffsetButton = MakeButton(R.frame, "0", 24, 26)
+    local centerOffsetButton = MakeButton(R.frame, "0", 24, 26)
     StyleButton(centerOffsetButton, "quiet")
     AddTooltip(centerOffsetButton, "Center offset", "Reset X and Y offsets to 0.")
-    centerOffsetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 436, -282)
+    centerOffsetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 450, -290)
     centerOffsetButton:SetScript("OnClick", ResetOffset)
     nudgeButtons[#nudgeButtons + 1] = centerOffsetButton
 
-    MakeLabel(R.frame, "Zoom", 486, -266)
+    MakeLabel(R.frame, "Zoom", 504, -268)
     R.zoomBox = MakeEditBox(R.frame, 46, 26, "100")
     R.zoomBox.ownerSection = R.imageSection
     R.zoomBox.validationKind = "zoom"
-    R.zoomBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 486, -282)
+    R.zoomBox:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 504, -290)
     R.zoomBox:SetNumeric(true)
     R.zoomBox:SetMaxLetters(3)
     R.zoomBox:SetScript("OnEnterPressed", function(self)
@@ -6401,19 +7516,19 @@ function CreateUI()
         AdjustZoom(direction * GetWheelStep(5, 25))
     end)
 
-    MakeLabel(R.frame, "Flip", 548, -266)
+    MakeLabel(R.frame, "Flip", 562, -268)
     R.transformButtons = {}
-    transformX = 548
+    local transformX = 562
     for _, transformSpec in ipairs({
-        { value = "normal", text = "None", width = 34, title = "No flip", body = "Show the image the right way round." },
-        { value = "flipH", text = "H", width = 20, title = "Flip horizontally", body = "Mirror the image left to right." },
-        { value = "flipV", text = "V", width = 20, title = "Flip vertically", body = "Mirror the image top to bottom." },
-        { value = "flip180", text = "180", width = 26, title = "Rotate 180", body = "Mirror the image both ways, as if turned upside down." },
+        { value = "normal", text = "None", width = 44, title = "No flip", body = "Show the image the right way round." },
+        { value = "flipH", text = "H", width = 22, title = "Flip horizontally", body = "Mirror the image left to right." },
+        { value = "flipV", text = "V", width = 22, title = "Flip vertically", body = "Mirror the image top to bottom." },
+        { value = "flip180", text = "180", width = 32, title = "Rotate 180", body = "Mirror the image both ways, as if turned upside down." },
     }) do
-        transformButton = MakeButton(R.frame, transformSpec.text, transformSpec.width, 26)
+        local transformButton = MakeButton(R.frame, transformSpec.text, transformSpec.width, 26)
         StyleButton(transformButton, "quiet")
         transformButton.transformValue = transformSpec.value
-        transformButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", transformX, -282)
+        transformButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", transformX, -290)
         AddTooltip(transformButton, transformSpec.title, transformSpec.body)
         transformButton:SetScript("OnClick", function(self)
             SetAssetTransform(self.transformValue, "Transform")
@@ -6422,11 +7537,12 @@ function CreateUI()
         transformX = transformX + transformSpec.width + 4
     end
 
-    MakeLabel(R.frame, "Tint", 674, -266)
+    MakeLabel(R.frame, "Tint", 708, -268)
     R.tintSwatchFrame = CreateFrame("Button", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.tintSwatchFrame, R.frame, 40)
-    R.tintSwatchFrame:SetSize(26, 26)
-    R.tintSwatchFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 674, -282)
+    -- Reads as a colour bar rather than a lone chip, and squares off the row.
+    R.tintSwatchFrame:SetSize(54, 26)
+    R.tintSwatchFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 708, -290)
     R.tintSwatchFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -6457,64 +7573,65 @@ function CreateUI()
         OpenTintColorPicker()
     end)
 
-    R.colorButton = MakeButton(R.frame, "Custom...", 74, 26)
+    R.colorButton = MakeButton(R.frame, "Custom...", 74, 22)
     StyleButton(R.colorButton, "quiet")
     AddTooltip(R.colorButton, "Custom tint", "Open the game colour picker to choose any tint.")
-    R.colorButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 706, -282)
+    R.colorButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 380, -334)
     R.colorButton:SetScript("OnClick", OpenTintColorPicker)
 
     R.resetAssetButton = MakeButton(R.frame, "Reset Image", 84, 22)
     StyleButton(R.resetAssetButton, "quiet")
     AddTooltip(R.resetAssetButton, "Reset image", "Put size, offset, zoom, flip, and tint back to their defaults.")
-    R.resetAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 746, -322)
+    R.resetAssetButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 678, -334)
     R.resetAssetButton:SetScript("OnClick", function()
         ResetAssetOptions()
         SetStatus("Options reset.", 0.35, 1, 0.35)
     end)
 
-    MakeLabel(R.frame, "Tint", 34, -326)
+    -- "Tint" above names the current tint; this row is the preset shortcuts.
+    MakeLabel(R.frame, "Presets", 34, -338)
     filterButtons = {}
     for index, preset in ipairs(TINT_PRESETS) do
-        filterButton = MakeSwatchButton(R.frame, preset, 24, 22)
-        filterButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 104 + (index - 1) * 30, -322)
+        local filterButton = MakeSwatchButton(R.frame, preset, 24, 22)
+        filterButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 90 + (index - 1) * 30, -334)
         filterButtons[#filterButtons + 1] = filterButton
     end
 
-    R.filterStateText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    R.filterStateText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 292, -326)
+    R.filterStateText = R.textLayer:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.filterStateText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 278, -338)
     R.filterStateText:SetWidth(90)
     R.filterStateText:SetJustifyH("LEFT")
 
-    quickZoom100Button = MakeButton(R.frame, "100%", 38, 22)
+    local quickZoom100Button = MakeButton(R.frame, "100%", 44, 22)
     StyleButton(quickZoom100Button, "quiet")
     quickZoom100Button.presetZoom = 100
     AddTooltip(quickZoom100Button, "Zoom 100%", "Show the whole icon, uncropped.")
-    quickZoom100Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 430, -322)
+    quickZoom100Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 480, -334)
     quickZoom100Button:SetScript("OnClick", function()
         SetZoomPreset(100)
     end)
     zoomPresetButtons[#zoomPresetButtons + 1] = quickZoom100Button
 
-    quickZoom200Button = MakeButton(R.frame, "200%", 38, 22)
+    local quickZoom200Button = MakeButton(R.frame, "200%", 44, 22)
     StyleButton(quickZoom200Button, "quiet")
     quickZoom200Button.presetZoom = 200
     AddTooltip(quickZoom200Button, "Zoom 200%", "Crop into the middle of the icon, trimming its border.")
-    quickZoom200Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 474, -322)
+    quickZoom200Button:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 532, -334)
     quickZoom200Button:SetScript("OnClick", function()
         SetZoomPreset(200)
     end)
     zoomPresetButtons[#zoomPresetButtons + 1] = quickZoom200Button
 
-    quickFitButton = MakeButton(R.frame, "Fit to Chat", 74, 22)
+    local quickFitButton = MakeButton(R.frame, "Fit to Chat", 74, 22)
     StyleButton(quickFitButton, "quiet")
     AddTooltip(quickFitButton, "Fit to chat", "Set a chat-friendly 64x64 at 100% zoom with no offset.")
-    quickFitButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 518, -322)
+    quickFitButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 584, -334)
     quickFitButton:SetScript("OnClick", FitAssetToChat)
     nudgeButtons[#nudgeButtons + 1] = quickFitButton
 
     R.canvasFrame = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.canvasFrame, R.frame, 35)
-    R.canvasFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -430)
+    R.canvasFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -437)
     R.canvasFrame:SetSize(76, 56)
     AddSoftShadow(R.canvasFrame, 3, 0.2)
     R.canvasFrame:SetBackdrop({
@@ -6583,7 +7700,7 @@ function CreateUI()
 
     for row = 0, 3 do
         for col = 0, 3 do
-            checker = R.canvasFrame:CreateTexture(nil, "BACKGROUND")
+            local checker = R.canvasFrame:CreateTexture(nil, "BACKGROUND")
             checker:SetPoint("TOPLEFT", R.canvasFrame, "TOPLEFT", 6 + col * 16, -5 - row * 12)
             checker:SetSize(16, 12)
             if (row + col) % 2 == 0 then
@@ -6600,12 +7717,12 @@ function CreateUI()
 
     R.canvasRulerTicks = {}
     for index = 1, 5 do
-        topTick = R.canvasFrame:CreateTexture(nil, "ARTWORK")
+        local topTick = R.canvasFrame:CreateTexture(nil, "ARTWORK")
         topTick:SetPoint("TOPLEFT", R.canvasFrame, "TOPLEFT", 12 + (index - 1) * 11, -4)
         topTick:SetSize(index == 1 and 1 or 2, index == 1 and 8 or 5)
         R.canvasRulerTicks[#R.canvasRulerTicks + 1] = topTick
 
-        leftTick = R.canvasFrame:CreateTexture(nil, "ARTWORK")
+        local leftTick = R.canvasFrame:CreateTexture(nil, "ARTWORK")
         leftTick:SetPoint("TOPLEFT", R.canvasFrame, "TOPLEFT", 4, -10 - (index - 1) * 8)
         leftTick:SetSize(index == 1 and 8 or 5, index == 1 and 1 or 2)
         R.canvasRulerTicks[#R.canvasRulerTicks + 1] = leftTick
@@ -6660,8 +7777,10 @@ function CreateUI()
 
     R.previewFrame = CreateFrame("Frame", nil, R.frame, "BackdropTemplate")
     RaiseFrameAboveChrome(R.previewFrame, R.frame, 5)
-    R.previewFrame:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 34, -430)
-    R.previewFrame:SetSize(792, 72)
+    -- Anchored on all four corners, so the height the user drags in goes to the
+    -- preview rather than to empty panel.
+    R.previewFrame:SetPoint("TOPLEFT", R.messageSection, "TOPLEFT", 16, -42)
+    R.previewFrame:SetPoint("BOTTOMRIGHT", R.messageSection, "BOTTOMRIGHT", -16, 58)
     R.previewFrame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -6693,21 +7812,38 @@ function CreateUI()
     R.previewRouteText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -14, 0)
     R.previewRouteText:SetJustifyH("LEFT")
     R.previewRouteText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, 0.92)
+    R.previewRouteText:Hide()
 
     R.previewRule = R.previewFrame:CreateTexture(nil, "ARTWORK")
     R.previewRule:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 14, -24)
     R.previewRule:SetPoint("TOPRIGHT", R.previewFrame, "TOPRIGHT", -14, -24)
     R.previewRule:SetHeight(1)
     R.previewRule:SetColorTexture(UI.divider.r, UI.divider.g, UI.divider.b, UI.divider.a)
+    R.previewRule:Hide()
 
     R.previewText = R.previewFrame:CreateFontString(nil, "ARTWORK", "ChatFontNormal")
-    R.previewText:SetPoint("LEFT", R.previewFrame, "LEFT", 18, -8)
-    R.previewText:SetPoint("RIGHT", R.previewFrame, "RIGHT", -18, -8)
+    R.previewText:SetPoint("TOPLEFT", R.previewFrame, "TOPLEFT", 16, -10)
+    R.previewText:SetPoint("BOTTOMRIGHT", R.previewFrame, "BOTTOMRIGHT", -16, 10)
     R.previewText:SetJustifyH("LEFT")
     R.previewText:SetJustifyV("MIDDLE")
     if R.previewText.SetWordWrap then
         R.previewText:SetWordWrap(false)
     end
+
+    R.previewSelectionFrame = CreateFrame("Frame", nil, R.previewFrame, "BackdropTemplate")
+    RaiseFrameAboveChrome(R.previewSelectionFrame, R.previewFrame, 2)
+    R.previewSelectionFrame:EnableMouse(false)
+    R.previewSelectionFrame:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    R.previewSelectionFrame:SetBackdropBorderColor(UI.accent.r, UI.accent.g, UI.accent.b, 1)
+    R.previewSelectionDots = {}
+    for _, corner in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        local dot = R.previewSelectionFrame:CreateTexture(nil, "OVERLAY", nil, 7)
+        dot:SetPoint("CENTER", R.previewSelectionFrame, corner, 0, 0)
+        dot:SetSize(5, 5)
+        dot:SetColorTexture(UI.accent.r, UI.accent.g, UI.accent.b, 1)
+        R.previewSelectionDots[#R.previewSelectionDots + 1] = dot
+    end
+    R.previewSelectionFrame:Hide()
 
     R.previewRawText = R.previewFrame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     R.previewRawText:SetPoint("BOTTOMLEFT", R.previewFrame, "BOTTOMLEFT", 14, 7)
@@ -6719,20 +7855,21 @@ function CreateUI()
     end
     R.previewRawText:Hide()
 
-    CreateAssetSlots(R.frame)
+    CreateAssetSlots(R.messageSection)
 
-    R.slotHintText = R.frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    R.slotHintText:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 200, -574)
-    R.slotHintText:SetWidth(240)
+    R.slotHintText = R.textLayer:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    R.slotHintText:SetPoint("BOTTOMLEFT", R.messageSection, "BOTTOMLEFT", 166, 16)
+    R.slotHintText:SetWidth(190)
     R.slotHintText:SetJustifyH("LEFT")
-    R.slotHintText:SetText("Click a slot above to edit that image.")
+    R.slotHintText:SetText("")
+    R.slotHintText:Hide()
     R.slotHintText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, 0.85)
 
     R.duplicateLayerButton = MakeButton(R.frame, "Duplicate", 96, 24)
     RaiseFrameAboveChrome(R.duplicateLayerButton, R.frame, 70)
     StyleButton(R.duplicateLayerButton, "quiet")
     AddTooltip(R.duplicateLayerButton, "Duplicate image", "Copy the selected image into the next free slot.")
-    R.duplicateLayerButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 470, -572)
+    R.duplicateLayerButton:SetPoint("BOTTOMLEFT", R.messageSection, "BOTTOMLEFT", 382, 18)
     R.duplicateLayerButton:SetScript("OnClick", DuplicateSelectedAsset)
 
     R.deleteLayerButton = MakeButton(R.frame, "Remove", 82, 24)
@@ -6743,27 +7880,35 @@ function CreateUI()
     R.deleteLayerButton:SetScript("OnClick", DeleteSelectedAsset)
 
     R.savedMessageDropdown = CreateSavedMessageDropdown(R.frame)
-    R.savedMessageDropdown:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 700, -572)
+    R.savedMessageDropdown:SetPoint("BOTTOMRIGHT", R.messageSection, "BOTTOMRIGHT", -16, 17)
     R.savedManagerPanel = CreateSavedManagerPanel(R.frame)
     R.customSenderPanel = CreateCustomSenderPanel(R.frame)
 
-    -- Icons toolbar: category tabs on the left, save/remove and paging on the right.
+    -- Icons column. Everything here anchors to the section, not the window, so it
+    -- follows when the section stretches into whatever width the user drags out.
     R.pickerControls = {}
     pickerModeButtons = {}
 
-    pickerModeButtonSpecs = {
-        { mode = "all", text = "All", x = 34, w = 44, title = "All icons", body = "Show your saved icons plus every group." },
-        { mode = "classes", text = "Classes", x = 82, w = 66, title = "Class icons", body = "Class and specialisation icons." },
-        { mode = "markers", text = "Markers", x = 152, w = 66, title = "Marker icons", body = "Raid target markers such as skull and star." },
-        { mode = "shapes", text = "Shapes", x = 222, w = 62, title = "Shape icons", body = "Simple glyphs, rings, runes, and coins." },
-        { mode = "animals", text = "Animals", x = 288, w = 68, title = "Animal icons", body = "Pets, beasts, mounts, and other animals." },
-        { mode = "other", text = "Other", x = 360, w = 56, title = "Other icons", body = "Your saved icons plus everything else." },
+    -- Four tabs: everything, and the three groups worth curating. Shapes and
+    -- Other are gone. Shapes was eight jewellery icons under a name that
+    -- promised squares and circles, and Other was defined as "everything else",
+    -- which is a tab that can only ever be a worse All.
+    --
+    -- Laid out end to end from one cursor rather than from typed-in offsets, so
+    -- adding or removing a tab cannot leave a gap in the row again.
+    local pickerModeButtonSpecs = {
+        { mode = "all", text = "All", w = 44, title = "All icons", body = "Your saved icons, the curated groups, and every icon in the game. Searching here searches the whole catalog." },
+        { mode = "classes", text = "Classes", w = 66, title = "Class icons", body = "The thirteen class icons and every specialisation." },
+        { mode = "markers", text = "Markers", w = 66, title = "Marker icons", body = "The eight raid target markers: skull, cross, square, moon, triangle, diamond, circle, star." },
+        { mode = "animals", text = "Animals", w = 68, title = "Animal icons", body = "The hunter pet families and companion pets." },
     }
+    local modeButtonX = 16
     for _, modeSpec in ipairs(pickerModeButtonSpecs) do
-        modeButton = MakeButton(R.frame, modeSpec.text, modeSpec.w, 24)
+        local modeButton = MakeButton(R.pickerSection, modeSpec.text, modeSpec.w, 24)
         StyleButton(modeButton, "quiet")
         AddTooltip(modeButton, modeSpec.title, modeSpec.body)
-        modeButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", modeSpec.x, -666)
+        modeButton:SetPoint("TOPLEFT", R.pickerSection, "TOPLEFT", modeButtonX, -42)
+        modeButtonX = modeButtonX + modeSpec.w + 4
         modeButton:SetScript("OnClick", function(self)
             SetPickerMode(self.pickerMode)
         end)
@@ -6772,53 +7917,81 @@ function CreateUI()
         R.pickerControls[#R.pickerControls + 1] = modeButton
     end
 
-    saveIconButton = MakeButton(R.frame, "Save Icon", 76, 24)
+    -- The search box owns its own row and stretches with the section, because it
+    -- is the control that reaches the other thirty thousand icons.
+    R.iconSearchBox = MakeEditBox(R.pickerSection, 200, 24, "Search every icon in the game")
+    R.iconSearchBox:SetPoint("TOPLEFT", R.pickerSection, "TOPLEFT", 16, -74)
+    R.iconSearchBox:SetPoint("TOPRIGHT", R.pickerSection, "TOPRIGHT", -74, -74)
+    AddTooltip(R.iconSearchBox, "Search icons", "Search every icon in the game by name. Several words all have to match, so \"holy power\" finds Spell_Holy_PowerInfusion. A texture path or file ID pasted here is offered as a result of its own.")
+    R.iconSearchBox:HookScript("OnTextChanged", function(self)
+        QueueIconSearch(self:GetText())
+    end)
+    R.iconSearchBox:SetScript("OnEnterPressed", function(self)
+        SetPickerQuery(self:GetText())
+        self:ClearFocus()
+    end)
+    R.iconSearchBox:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        SetPickerQuery("")
+        self:ClearFocus()
+    end)
+    R.pickerControls[#R.pickerControls + 1] = R.iconSearchBox
+
+    R.iconSearchClearButton = MakeButton(R.pickerSection, "Clear", 52, 24)
+    StyleButton(R.iconSearchClearButton, "quiet")
+    AddTooltip(R.iconSearchClearButton, "Clear search", "Empty the search box and show the whole grid again.")
+    R.iconSearchClearButton:SetPoint("TOPRIGHT", R.pickerSection, "TOPRIGHT", -16, -74)
+    R.iconSearchClearButton:SetScript("OnClick", function()
+        R.iconSearchBox:SetText("")
+        SetPickerQuery("")
+    end)
+    R.pickerControls[#R.pickerControls + 1] = R.iconSearchClearButton
+
+    local saveIconButton = MakeButton(R.pickerSection, "Save Icon", 76, 24)
     StyleButton(saveIconButton, "quiet")
     AddTooltip(saveIconButton, "Save icon", "Keep the current icon at the front of the grid so it is easy to find again.")
-    saveIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 448, -666)
+    saveIconButton:SetPoint("TOPLEFT", R.pickerSection, "TOPLEFT", 16, -106)
     saveIconButton:SetScript("OnClick", AddCustomIcon)
     R.pickerControls[#R.pickerControls + 1] = saveIconButton
 
-    removeIconButton = MakeButton(R.frame, "Forget Icon", 84, 24)
+    local removeIconButton = MakeButton(R.pickerSection, "Forget Icon", 84, 24)
     StyleButton(removeIconButton, "quiet")
     AddTooltip(removeIconButton, "Forget icon", "Remove the current icon from your saved icons.")
-    removeIconButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 530, -666)
+    removeIconButton:SetPoint("LEFT", saveIconButton, "RIGHT", 6, 0)
     removeIconButton:SetScript("OnClick", RemoveCustomIcon)
     R.pickerControls[#R.pickerControls + 1] = removeIconButton
 
-    CreateResultGrid(R.frame)
-
-    R.previousPageButton = MakeButton(R.frame, "<", 30, 24)
-    StyleButton(R.previousPageButton, "quiet")
-    AddTooltip(R.previousPageButton, "Previous page", "Show the previous page of icons.")
-    R.previousPageButton:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 700, -666)
-    R.previousPageButton:SetScript("OnClick", function()
-        if searchPage > 1 then
-            searchPage = searchPage - 1
-            UpdateSearchResults()
-        end
+    R.nextPageButton = MakeButton(R.pickerSection, ">", 30, 24)
+    StyleButton(R.nextPageButton, "quiet")
+    AddTooltip(R.nextPageButton, "Next page", "Show the next page of icons.")
+    R.nextPageButton:SetPoint("TOPRIGHT", R.pickerSection, "TOPRIGHT", -16, -106)
+    R.nextPageButton:SetScript("OnClick", function()
+        StepIconPage(1)
     end)
-    R.pickerControls[#R.pickerControls + 1] = R.previousPageButton
+    R.pickerControls[#R.pickerControls + 1] = R.nextPageButton
 
-    R.searchPageChip = MakeInfoChip(R.frame, 56, 24)
-    R.searchPageChip:SetPoint("LEFT", R.previousPageButton, "RIGHT", 6, 0)
+    R.searchPageChip = MakeInfoChip(R.pickerSection, 56, 24)
+    R.searchPageChip:SetPoint("RIGHT", R.nextPageButton, "LEFT", -6, 0)
     AddTooltip(R.searchPageChip, "Page", "Which page of icons you are on.")
     R.searchPageText = R.searchPageChip.text
     R.searchPageText:SetJustifyH("CENTER")
     R.pickerControls[#R.pickerControls + 1] = R.searchPageChip
 
-    R.nextPageButton = MakeButton(R.frame, ">", 30, 24)
-    StyleButton(R.nextPageButton, "quiet")
-    AddTooltip(R.nextPageButton, "Next page", "Show the next page of icons.")
-    R.nextPageButton:SetPoint("LEFT", R.searchPageChip, "RIGHT", 6, 0)
-    R.nextPageButton:SetScript("OnClick", function()
-        maxPage = math.max(1, math.ceil(#searchResults / #resultButtons))
-        if searchPage < maxPage then
-            searchPage = searchPage + 1
-            UpdateSearchResults()
-        end
+    R.previousPageButton = MakeButton(R.pickerSection, "<", 30, 24)
+    StyleButton(R.previousPageButton, "quiet")
+    AddTooltip(R.previousPageButton, "Previous page", "Show the previous page of icons.")
+    R.previousPageButton:SetPoint("RIGHT", R.searchPageChip, "LEFT", -6, 0)
+    R.previousPageButton:SetScript("OnClick", function()
+        StepIconPage(-1)
     end)
-    R.pickerControls[#R.pickerControls + 1] = R.nextPageButton
+    R.pickerControls[#R.pickerControls + 1] = R.previousPageButton
+
+    R.pickerSection:EnableMouseWheel(true)
+    R.pickerSection:SetScript("OnMouseWheel", function(_, delta)
+        StepIconPage(delta > 0 and -1 or 1)
+    end)
+
+    CreateResultGrid(R.pickerSection)
 
     -- Footer: what just happened on the left, the one primary action on the right.
     R.footerRule = R.frame:CreateTexture(nil, "ARTWORK")
@@ -6834,11 +8007,11 @@ function CreateUI()
     R.statusText:SetTextColor(UI.muted.r, UI.muted.g, UI.muted.b, UI.muted.a)
 
     R.payloadHudChip = MakeInfoChip(R.frame, 108, 24)
-    R.payloadHudChip:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -128, 20)
+    R.payloadHudChip:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -136, 20)
 
     R.sendButton = MakeButton(R.frame, "Send", 96, 28)
     StyleButton(R.sendButton, "primary")
-    R.sendButton:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -22, 18)
+    R.sendButton:SetPoint("BOTTOMRIGHT", R.frame, "BOTTOMRIGHT", -30, 18)
     R.sendButton:SetScript("OnClick", SendMessage)
     R.sendButton:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -6849,6 +8022,20 @@ function CreateUI()
     R.sendButton:HookScript("OnLeave", function()
         GameTooltip:Hide()
     end)
+
+    R.resizeGrip = CreateResizeGrip(R.frame)
+
+    -- Only the icon grid reflows, and only when its shape actually changes, so
+    -- dragging the grip does not rebuild the layout on every mouse move.
+    R.frame:SetScript("OnSizeChanged", function()
+        ApplyFrameScale(R.frame)
+        if LayoutIconGrid() then
+            UpdateSearchResults()
+        end
+        RefreshPreviewSelection()
+    end)
+
+    StartIconCatalogBuild()
 
     SetStatus("Ready. Pick an icon, then Add Image and Send.", 0.35, 1, 0.35)
     RefreshDropdown()
@@ -6873,21 +8060,47 @@ function ToggleUI()
 end
 
 function RegisterAddonMessagePrefixes()
-    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-        C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
-        for _, sender in ipairs(ImgSenderDB.customSenders or {}) do
-            if sender.prefix and sender.prefix ~= "" then
-                C_ChatInfo.RegisterAddonMessagePrefix(sender.prefix)
-            end
+    local chatInfo = C_ChatInfo
+    if not chatInfo or type(chatInfo.RegisterAddonMessagePrefix) ~= "function" then
+        return false, "C_ChatInfo.RegisterAddonMessagePrefix unavailable"
+    end
+
+    local prefixes = { PREFIX }
+    local seenPrefixes = { [PREFIX] = true }
+    for _, sender in ipairs(ImgSenderDB.customSenders or {}) do
+        if type(sender) == "table" and type(sender.prefix) == "string" and sender.prefix ~= "" and not seenPrefixes[sender.prefix] then
+            prefixes[#prefixes + 1] = sender.prefix
+            seenPrefixes[sender.prefix] = true
         end
     end
+    for _, prefix in ipairs(prefixes) do
+        local registered, registerResult = pcall(chatInfo.RegisterAddonMessagePrefix, prefix)
+        if not registered then
+            return false, registerResult
+        end
+        if registerResult == false then
+            return false, "Could not register addon prefix " .. tostring(prefix) .. "."
+        end
+    end
+    return true
 end
+
 
 eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
+eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
+eventFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
 eventFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
-    if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
+    if event == "PLAYER_TARGET_CHANGED" then
+        if R.frame and R.frame:IsShown() then
+            UpdateDeliverySummary()
+        end
+    elseif event == "MODIFIER_STATE_CHANGED" then
+        if R.frame and R.frame:IsShown() then
+            RefreshPreviewSelection()
+        end
+    elseif event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         EnsureDB()
     elseif event == "PLAYER_LOGIN" then
         EnsureDB()
