@@ -1,3 +1,10 @@
+# ImgSender 1.4.1
+
+## Changed
+
+- Updated the addon interface metadata for World of Warcraft 12.1.0 (`120100`).
+- Added a modern ImgSender project icon with the app's dark surface, cyan image frame, magenta accent, and send arrow.
+
 # ImgSender 1.4.0
 
 ## Changed

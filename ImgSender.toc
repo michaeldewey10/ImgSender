@@ -1,8 +1,9 @@
-## Interface: 120007
+## Interface: 120100
 ## Title: ImgSender
 ## Notes: Compose and send up to three WoW texture images through addon messages.
 ## Author: Codex
-## Version: 1.4.0
+## Version: 1.4.1
+## IconTexture: Interface\AddOns\ImgSender\ImgSenderIcon
 ## SavedVariables: ImgSenderDB
 
 IconCatalog.lua
